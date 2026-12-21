@@ -22,6 +22,19 @@ npm start
 
 Only `fixtures/timeout.json` is admitted. Use positive integer milliseconds with `timeoutMs < observedMs <= 4000`. The proposal adds 25% headroom, rounded up. Inspect `.proofshift/report.json` for the latest review request and `.proofshift/events.jsonl` for the timeline. Keep that directory private. The 15-minute interval is measured from the pinned scheduling time of the last completed round, not the timestamp of its last event.
 
+## C1d · local pilot and recovery (Windows only)
+
+The separate `src/c1.ts` entry point uses real Omega-supervised Tirion sessions. The commands below are for an authorized **new** local pilot, not instructions to repeat the completed ORD-001 incident. Never point a pilot at another checkout's private state. Run one trusted writer from this checkout root, with Node 24, Git with a local commit identity, Windows PowerShell, AppContainer support and a private IPv4 interface for the existing admission checks. No remote or cloud integration is required. Do not install packages into a candidate.
+
+1. In the ignored `.proofshift-c1/` directory supply `orders.bundle` with branch `main` at `c23a8676590b9ffbfc8684ad3563ec82d514d0fd` and `toolchain/node_modules/` with the prepared, trusted sample compiler and types from the pinned lockfile. Keep the original pilot receipts and candidate bundle separate. No old run is migrated or overwritten.
+2. Use the Windows per-user `Programs/tirion/tirion.exe` installation under Local AppData, or set `PROOFSHIFT_TIRION_EXE` in the trusted operator environment to a local absolute `tirion.exe` path. Verify the `chatgpt` profile is subscription-backed before starting. Additional spending budget: **$0**. No API-key or paid-provider fallback is authorized. Fixed provider, request, token and time limits are not a billing control: the service cannot independently attest the subscription or enforce provider-side charges. If billing is uncertain, do not start. Unknown cost is `null`.
+3. For a newly authorized run only, `node src/c1.ts start` creates `.proofshift-c1/c1d/` exclusively. After a stop use **`node src/c1.ts recover`**, never `start`. Recovery cannot call a worker. Preserve the whole directory, including `sample/.git`, `refs/proofshift/candidate`, `run.json`, Omega checkpoint, frozen test and attempt receipts. Missing or conflicting state requires review, not a reset. Corrupt or unsafe paths can yield a quarantine reason on stdout only. An uncertain worker/commit side effect is never automatically replayed.
+4. Private results are `evidence.json`, `proof-card.md` and `morning.md` inside `c1d/`. The verifier rechecks candidate bytes, parent and scope and obtains new confinement evidence before running fresh checkouts. It does not rely on the stored admission bit. A completed decision can fill missing reports without re-running verification or rewriting matching receipts. Two repair attempts total, including the first. No publishing or merge. As with A1, checksums are consistency checks, not authentication against coordinated state replacement, and there is no multi-writer or power-loss guarantee.
+
+### Automated crash regression
+
+`node --test test/c1-recovery.test.ts` needs the above local inputs and the preserved `ORD-001-29d32dc.bundle` under `.proofshift-c1/ORD-001-c23a8676590b9ffbfc8684ad3563ec82d514d0fd-appcontainer/`, with HEAD at `29d32dc17e4cfe354d7bede894df1fa51feaa2ff`. Tests skip when that private fixture is unavailable; a skip is not recovery proof. Only disposable directories are written. Child-only doubles replace model, admission and launcher boundaries. The positive restart test uses actual Omega checkpoints, Git commits, subprocess termination, pinned code, Node assertions and the prepared compiler. Failure injection is automated test evidence, not a live worker, AppContainer, billing or unattended-shift demonstration.
+
 ## A1 recovery and local crash demo
 
 ```sh
