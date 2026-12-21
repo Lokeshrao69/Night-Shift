@@ -1,10 +1,7 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { omegaDurableTaskScheduleDueState } from '@future-agi/omega-core';
-import { execute, save } from './workflow.ts';
-
-function record(path: string) {
-  return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
-}
+import { execute, readCheckpoint } from './workflow.ts';
+import { begin, checkpoint, loadRun, openRound, root } from './round.ts';
 
 export function admit(data: Record<string, unknown>) {
   const { timeoutMs, observedMs } = data;
@@ -15,41 +12,31 @@ export function admit(data: Record<string, unknown>) {
 }
 
 export async function tick(now = new Date().toISOString()) {
-  const root = '.proofshift';
   mkdirSync(root, { recursive: true, mode: 0o700 });
-  const report = `${root}/report.json`;
-  const checkpoint = `${root}/checkpoint.json`;
-  const candidate = `${root}/candidate.json`;
-  const previous = existsSync(report) ? record(report).at : undefined;
-  const due = omegaDurableTaskScheduleDueState({ taskId: 'fixture', scheduleId: 'rounds',
-    cadence: 'interval', intervalMs: 900000, lastRunAt: typeof previous === 'string' ? previous : undefined }, now);
-  function log(status: string) {
-    appendFileSync(`${root}/events.jsonl`, JSON.stringify({ at: now, status }) + '\n', { mode: 0o600 });
-    return status;
+  const incident = admit(JSON.parse(readFileSync('fixtures/timeout.json', 'utf8')));
+  let run = loadRun();
+  let round = run && openRound(run, true);
+  if (run && round && (!round.complete || existsSync(checkpoint))) {
+    if (JSON.stringify(run.incident) !== JSON.stringify(incident)) throw Error('Incident changed during recovery');
+    if (existsSync(checkpoint)) readCheckpoint(checkpoint, JSON.stringify(run));
+  } else {
+    const due = omegaDurableTaskScheduleDueState({ taskId: 'fixture', scheduleId: 'rounds',
+      cadence: 'interval', intervalMs: 900000, lastRunAt: run?.at }, now);
+    if (!due.due) return 'not_due';
+    run = begin(incident, now, run);
+    round = openRound(run, false);
   }
-  if (!due.due) return log('not_due');
-  try {
-    const incident = admit(record('fixtures/timeout.json'));
-    const result = await execute(checkpoint, JSON.stringify(incident), {
-      async triage() { return log('timeout_confirmed'); },
-      async repair() {
-        save(candidate, { timeoutMs: Math.ceil(incident.observedMs * 1.25) });
-        return log('candidate_written');
-      },
-      async verify() {
-        const value = record(candidate).timeoutMs;
-        if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= incident.observedMs || value > 5000) {
-          throw Error('Candidate rejected');
-        }
-        return log('verified');
-      }
+
+  if (!round.verified) {
+    const result = await execute(checkpoint, JSON.stringify(run), {
+      async triage() { return round.triage(); },
+      async repair() { return round.repair(); },
+      async verify() { return round.verify(); }
     });
     if (result.status !== 'succeeded') throw Error('Workflow did not complete');
-    rmSync(checkpoint, { force: true });
-    save(report, { at: now, incident, candidate: record(candidate), runId: result.id, status: 'review_required' });
-    return log('review_required');
-  } catch {
-    log('failed');
-    throw Error('Fixture run failed; inspect private state');
   }
+  const status = round.finish();
+  rmSync(checkpoint, { force: true });
+  // Cleanup of an already published report must not request another review.
+  return round.published ? 'not_due' : status;
 }

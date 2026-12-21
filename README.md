@@ -18,7 +18,22 @@ npm start
 
 `npm start` makes one scheduling check. For continuous operation set `PROOFSHIFT_WATCH=1` in your environment, or copy `.env.example` to `.env`, set the value to `1`, then run `node --env-file=.env dist/src/main.js`. Run **one instance** in a trusted checkout. Stop with Ctrl+C. It polls every minute and becomes due 15 minutes after the previous successful round. The same fixture will be checked again; rounds do not represent distinct production incidents. A failure stops the process for review.
 
-Only `fixtures/timeout.json` is admitted. Use positive integer milliseconds with `timeoutMs < observedMs <= 4000`. The proposal adds 25% headroom, rounded up. Inspect `.proofshift/report.json` for the latest review request and `.proofshift/events.jsonl` for the timeline. Keep that directory private. A restart uses the last completed superstep in `checkpoint.json`; do not change the input during recovery. The candidate write is repeatable, but interrupted rounds may repeat log lines. A checkpoint is trusted local state, not an authenticated record.
+Only `fixtures/timeout.json` is admitted. Use positive integer milliseconds with `timeoutMs < observedMs <= 4000`. The proposal adds 25% headroom, rounded up. Inspect `.proofshift/report.json` for the latest review request and `.proofshift/events.jsonl` for the timeline. Keep that directory private. The 15-minute interval is measured from the pinned scheduling time of the last completed round, not the timestamp of its last event.
+
+## A1 recovery and local crash demo
+
+```sh
+node --test test/durability.test.ts
+```
+
+Run from the checkout root with Node 24.19 and installed dependencies. Each test copies the fixture to a disposable directory inside the checkout. A child-only filesystem wrapper counts completed replacements and sends itself `SIGKILL` immediately after candidate, verification or report publication, or after checkpoint removal. A fresh process restarts without a fault. The tests check the write trace, IDs, ordered events, a not-due poll and a later generation. A separate case alters verified bytes. There are no service kill flags or timing sleeps. This is a local regression demo, **not a qualification run**.
+
+1. Before Omega starts, `run.json` pins the admitted input, its SHA-256 incident ID, scheduling time, generation, a random logical run ID independent of Omega attempt IDs, and hashes of prior output slots. The same incident can have a new run when due.
+2. Unfinished work uses native Omega superstep snapshots in `checkpoint.json`. A retry accepts only the planned bytes for an operation or the exact predecessor pinned at round start. A committed candidate is not rewritten. A successful workflow permits `verification.json` to record the digest of that exact candidate. This is a local policy check, **not external verification**.
+3. After a receipt, recovery skips Omega and rechecks the candidate and receipt before publishing `report.json` for `review_required` only. An existing matching report needs at most event reconciliation and checkpoint cleanup. The report embeds its candidate; during the next round the standalone slots may already belong to a newer generation.
+4. Each completed operation has one sequenced event with stable IDs, a wall-clock timestamp and `recovered` indicating whether recovery recorded it. A not-due poll adds no event. Writes flush a temporary file and rename it in the same directory; the small fixture journal is atomically rewritten, not a scalable log.
+
+Use one trusted writer. Stop and inspect mismatches rather than deleting individual files. Older pre-A1 state is not migrated: with the service stopped, preserve the entire old private directory separately before starting fresh. Checksums detect inconsistent bytes, not malicious coordinated edits or rollback. No concurrent-writer, disk-loss, directory-fsync or power-loss guarantees. No external side effects are covered.
 
 ## Verification and limits
 
