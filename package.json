@@ -1,0 +1,33 @@
+{
+  "name": "night-shift",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "ProofShift offline incident repair service",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test": "node check-lock.mjs && node --test test/*.test.ts",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=src/** --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info test/*.test.ts",
+    "start": "node dist/src/main.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lokeshrao69/Night-Shift.git"
+  },
+  "keywords": [],
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Lokeshrao69/Night-Shift/issues"
+  },
+  "homepage": "https://github.com/Lokeshrao69/Night-Shift#readme",
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0",
+    "@future-agi/omega-memory": "1.9.0",
+    "@future-agi/omega-sdk": "1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  }
+}

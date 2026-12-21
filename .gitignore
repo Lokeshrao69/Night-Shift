@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+lcov.info
+.env*
+!.env.example
+.proofshift*/
+.omega/
+.tirion/
+.scannerwork/
+*.log
+*.pem
+*.key
+*.sqlite*

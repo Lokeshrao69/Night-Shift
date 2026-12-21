@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "strict": true, "target": "ES2023", "module": "NodeNext",
+    "rewriteRelativeImportExtensions": true, "verbatimModuleSyntax": true,
+    "skipLibCheck": true, "noEmitOnError": true, "outDir": "dist", "rootDir": "."
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}
