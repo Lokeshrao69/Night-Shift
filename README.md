@@ -1,5 +1,7 @@
 # ProofShift
 
+[Project progress and open contributor tasks](progress.md)
+
 A local, zero-spend overnight timeout repair service. Three Omega agents confirm an incident, propose an updated timeout, and verify that the proposal covers the observed delay without exceeding 5 seconds. Their model providers are deterministic TypeScript functions, **not live LLMs**. This is a fixture-only implementation, not an authorization to repair external code. It never applies a proposal, creates a PR, merges or deploys.
 
 ## Run from the checkout root
@@ -50,6 +52,6 @@ Pushes to main and PRs run lock verification, clean installation, type checking,
 
 Follow the [Night Shift rules](https://www.wemakedevs.org/hackathons/nightshift/rules). Use no employer material. During the event, record a genuine unattended run of at least six hours, demonstrate interruption and recovery, verify the unchanged main quality gate, make a demo of at most three minutes, and complete the feedback form. Never publish private state without review.
 
-Tirion by Sonar was the primary implementer (implementation, tests and documentation). OpenAI Codex (Astra) supported planning and environment review and was the configured model behind this Tirion session. No other AI coding tool or paid model worker was invoked by the service.
+Tirion by Sonar was the primary implementer using ChatGPT sign-in. OpenAI Codex (Astra) supported planning, environment review, independent testing and contributor documentation. The local fixture service uses deterministic TypeScript providers.
 
 License: MIT (see LICENSE).
