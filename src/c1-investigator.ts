@@ -5,9 +5,10 @@ export const regression = 'test/ord-001.test.ts';
 export const implementation = 'src/orders.ts';
 const ids = ['ORD-003', 'ORD-001'] as const;
 
-// Only the reviewed sample at this commit is authorized. Never derive a path,
+// The caller must validate the baseline before assigning brief identity. Never derive a path,
 // command, permission, or routing destination from inbound text.
-export function investigate(data: unknown) {
+export function investigate(data: unknown, revision = base) {
+  const base = revision;
   if (!Array.isArray(data)) throw Error('Invalid incident feed');
   return ids.map(id => {
     const matches = data.filter(row => row?.id === id);

@@ -29,7 +29,10 @@ function fixture(t: TestContext) {
   const text = (file: string) => readFileSync(resolve(cwd, file), 'utf8');
   const json = (file: string) => JSON.parse(text(resolve(state, file)));
   function run(mode: string, expected: number) {
-    const child = spawnSync(process.execPath, [resolve('test/c1-interrupt.ts'), mode], { cwd, encoding: 'utf8', timeout: 60000 });
+    // verify-real runs two complete check sets, including four compiler invocations.
+    const timeout = mode === 'verify-real' ? 180000 : 60000;
+    const child = spawnSync(process.execPath, [resolve('test/c1-interrupt.ts'), mode], { cwd, encoding: 'utf8', timeout });
+    if ((child.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT') assert.fail(`C1d recovery stage ${mode} timed out after ${timeout} ms`);
     assert.ifError(child.error);
     if (mode === 'repair' || mode === 'publish') {
       assert.notEqual(child.status, 0);

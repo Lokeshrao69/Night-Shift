@@ -6,7 +6,7 @@ import { base, implementation, regression } from './c1-investigator.ts';
 import { digest } from './workflow.ts';
 
 const env = { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH,
-  GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: 'NUL', GIT_TERMINAL_PROMPT: '0', GIT_ALLOW_PROTOCOL: 'file' };
+  GIT_NO_REPLACE_OBJECTS: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: 'NUL', GIT_TERMINAL_PROMPT: '0', GIT_ALLOW_PROTOCOL: 'file' };
 export function git(cwd: string, ...args: string[]) {
   return execFileSync('git', ['-c', 'core.autocrlf=false', ...args], {
     cwd, env: args[0] === 'commit' ? { ...env, GIT_CONFIG_GLOBAL: undefined, USERPROFILE: process.env.USERPROFILE,
@@ -25,7 +25,8 @@ export function checkout(root: string, name: string, sha = base) {
 export function read(root: string, file: string) { return readFileSync(resolve(root, file), 'utf8'); }
 
 // Walk even ignored entries. The worktree pointer is host-owned, not worker input.
-export function audit(root: string, frozen: string, candidate: string) {
+export function audit(root: string, frozen: string, candidate: string, revision = base) {
+  const base = revision;
   const tracked = new Set(git(root, 'ls-tree', '-r', '--name-only', base).split('\n'));
   tracked.add(regression);
   function visit(prefix: string) {

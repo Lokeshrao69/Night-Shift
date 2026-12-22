@@ -5,38 +5,105 @@ on:
   pull_request:
 permissions:
   contents: read
+
+env:
+  REVISION: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+  TRUSTED: >-
+    ${{ github.actor != 'dependabot[bot]' && github.triggering_actor != 'dependabot[bot]' &&
+        (github.event_name == 'push' || (github.event_name == 'pull_request' &&
+         github.event.pull_request.head.repo.id == github.event.repository.id &&
+         github.event.pull_request.user.login != 'dependabot[bot]')) }}
+
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      revision: ${{ steps.head.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ env.REVISION }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: head
+        run: |
+          actual=$(git rev-parse HEAD)
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ && "$actual" == "$REVISION" ]]
+          echo "revision=$actual" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24.19.0'
+          package-manager-cache: false
+      - run: node check-lock.mjs
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - run: npm run coverage
+      - if: env.TRUSTED == 'true'
+        run: test -f lcov.info && test -s lcov.info && test ! -L lcov.info
+      - uses: actions/upload-artifact@v4
+        if: env.TRUSTED == 'true'
+        with:
+          name: lcov-${{ github.run_attempt }}
+          path: lcov.info
+          if-no-files-found: error
+          retention-days: 1
+
   verify:
+    needs: tests
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
         with:
+          ref: ${{ env.REVISION }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: '24.19.0'
-      - run: node check-lock.mjs
-      - run: npm ci --ignore-scripts
-      - run: npm run typecheck
-      - run: npm run build
-      - run: npm run coverage
-      - name: Require owner approval for cloud analysis
-        if: (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) && vars.SONAR_CLOUD_APPROVED != 'true'
+      - name: Assert checkout ${{ env.REVISION }}
         run: |
-          echo '::error::Configure SonarQube Cloud and approve analysis per README.'
-          exit 1
-      - name: SonarQube Cloud quality gate
-        if: vars.SONAR_CLOUD_APPROVED == 'true' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'))
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ && "$(git rev-parse HEAD)" == "$REVISION" ]]
+      - name: Repository tests
+        env:
+          RESULT: ${{ needs.tests.result }}
+          TESTED: ${{ needs.tests.outputs.revision }}
+        run: '[[ "$RESULT" == success && "$TESTED" == "$REVISION" ]]'
+      - name: Require approved Cloud configuration
+        if: env.TRUSTED == 'true'
+        env:
+          TOKEN_PRESENT: ${{ secrets.SONAR_TOKEN != '' }}
+          APPROVED: ${{ vars.SONAR_CLOUD_APPROVED }}
+          ORG: ${{ vars.SONAR_ORGANIZATION }}
+          PROJECT: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          [[ "$TOKEN_PRESENT" == true && "$APPROVED" == true && "$ORG" =~ ^[A-Za-z0-9_.-]+$ && "$PROJECT" =~ ^[A-Za-z0-9_.:-]+$ ]]
+          # Do not load candidate scanner settings or follow repository symlinks.
+          [[ ! -e sonar-project.properties && -z "$(find . -type l -print -quit)" ]]
+      - uses: actions/download-artifact@v4
+        if: env.TRUSTED == 'true'
+        with:
+          name: lcov-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/coverage
+      - name: Check coverage input
+        if: env.TRUSTED == 'true'
+        run: |
+          report="$RUNNER_TEMP/coverage/lcov.info"
+          [[ -f "$report" && -s "$report" && ! -L "$report" ]]
+      - name: Cloud gate ${{ vars.SONAR_ORGANIZATION }}/${{ vars.SONAR_PROJECT_KEY }} ${{ env.REVISION }}
+        if: env.TRUSTED == 'true'
         uses: SonarSource/sonarqube-scan-action@v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
           args: >-
+            -Dsonar.host.url=https://sonarcloud.io
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.scm.revision=${{ env.REVISION }}
             -Dsonar.sources=src
             -Dsonar.tests=test
-            -Dsonar.javascript.lcov.reportPaths=lcov.info
+            -Dsonar.javascript.lcov.reportPaths=${{ runner.temp }}/coverage/lcov.info
             -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300

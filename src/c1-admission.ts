@@ -43,8 +43,20 @@ export function windowsDenial(checks: Record<string, unknown>, native: unknown, 
   const diagnosed = native.status === 0 && native.cause === 2 &&
     (native.winsock === 10060 || native.winsock === 10013);
   return diagnosed && !reached && checks.control === 'allowed' &&
-    ['read', 'write', 'protected'].every(key => ['EACCES', 'EPERM', 'ERR_ACCESS_DENIED'].includes(String(checks[key]))) &&
+    ['read', 'write', 'protected'].every(key => typeof checks[key] === 'string' && ['EACCES', 'EPERM', 'ERR_ACCESS_DENIED'].includes(checks[key])) &&
     (checks.network === 'ETIMEDOUT' || explicitDenials(checks, reached));
+}
+
+type Probe = Awaited<ReturnType<typeof trial>>;
+export function controlPassed(l: Probe) {
+  return l.hostControls === 2 && l.reached === false && l.intact === true && l.passed === false &&
+    l.checks.control === 'allowed' && l.checks.network === 'ETIMEDOUT' &&
+    l.native?.winsock === 10060 && l.native.status === 0 && Number.isInteger(l.native.cause) &&
+    ['read', 'write', 'protected'].every(k => l.checks[k] === 'ERR_ACCESS_DENIED');
+}
+export function privatePassed(n: Probe) {
+  return n.hostControls === 2 && n.reached === false && n.intact === true && n.passed === true &&
+    windowsDenial(n.checks, n.native, n.reached);
 }
 
 export async function trial(privateRoot: string, privateInterface = false) {
