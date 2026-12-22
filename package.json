@@ -5,6 +5,8 @@
   "license": "MIT",
   "description": "ProofShift offline incident repair service",
   "scripts": {
+    "c2": "node src/c2.ts",
+    "preflight": "node src/c2.ts preflight",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "test": "node check-lock.mjs && node --test test/*.test.ts",

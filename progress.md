@@ -1,8 +1,114 @@
 # ProofShift progress
 
-**Updated 21 Dec 2026 · [Submission deadline](https://www.wemakedevs.org/hackathons/nightshift/rules) 23 Dec 2026, 11:59 PM IST**
+**Updated 22 Dec 2026 · [Submission deadline](https://www.wemakedevs.org/hackathons/nightshift/rules) 23 Dec 2026, 11:59 PM IST**
 
 **C1 — `local_pass_pending_sonar`.** The first ORD-001 candidate passed local verification after resuming from triage. The separate C1d automated regression now covers restart between repair and verification. Remote CI, the Cloud gate, a PR and the six-hour run remain unverified.
+
+## Night-Shift setup PR #1 · local gate repair, live scan pending
+
+Operator snapshot at `2026-12-22T06:04:51.3237069Z`, head `83202cd26c1f2d387398dfb79a159479b396d2ea`, Actions run `50985567588`, check `157405707707`, report SHA-256 `de68a3011b2c7c036b08763f79294e37d85140cf033f68a26b95d96cb69749f7`: exact checkout and repository tests passed; SonarCloud Code Analysis failed. `new_reliability_rating` was 4 and `new_security_rating` was 3 (maximum 1 each).
+
+- `typescript:S2871` at `src/c1-policy.ts:27,36` and `src/c2-read.ts:14`: replaced sorted string comparisons with exact own-key checks. The manifest binding still hashes the original bytes.
+- `tssecurity:S7044` and `tssecurity:S8476` at `src/c2-read.ts:42`: bound each reader to the selected approved repository and project. Provider-specific HTTPS templates validate routes, IDs, refs and queries before authorization. Synthetic tests cover both providers, query encoding, rejected requests with zero sends, redirects disabled, retries, timeout handling and redaction.
+
+Offline checks in order:
+
+1. `node --test --test-name-pattern="reject unapproved resources|approval requires exact" test/c2.test.ts` — exit 1 before production edits. `reject unapproved resources before transport` missed the expected rejection for `/repos/example/platform`; `approval requires exact own keys regardless of order` missed the expected exception for combined keys with inherited approvals. Same command after repair: exit 0, 2 passed, 0 failed or skipped.
+2. `node --test --test-name-pattern="approved provider|timeouts retry|explicit independent|draft and main|fresh plan|interrupted planning|discovery deduplicates|fresh run restarts|traversal and extra" test/c2.test.ts test/c2b.test.ts` — exit 0, 9 passed, 0 failed or skipped.
+3. `npm run typecheck && npm run build && npm test` — each exited 0. Full suite: 44 tests, 43 passed (including private immutable pilot), 0 failed, 1 skipped (host denied junction creation).
+
+This is platform setup work, not an ORD-001 repair on the orders target. The changes await human review. Only a new live SonarCloud scan of the repaired revision can establish a passing gate.
+
+## Earlier GitHub Actions configuration on 22 Dec
+
+The operator's GitHub CLI output confirmed the repository IDs, the presence of the `SONAR_TOKEN` repository secret and all three Actions variables for each repository. Both use `SONAR_ORGANIZATION=lokeshrao69` and `SONAR_CLOUD_APPROVED=true`. The project keys are listed below. The setup check read secret metadata only. It did not test token permissions, run a scanner or establish a passing gate.
+
+| Repository | GitHub ID | Automatic analysis |
+| --- | --- | --- |
+| `Lokeshrao69/Night-Shift` | `1505533009` | Confirm it is off before running CI |
+| `Lokeshrao69/proofshift-orders` | `1505994421` | Off in the operator's screenshot |
+
+**Next** — Review the two setup branches and use draft PRs to trigger real CI. Record job IDs, head SHAs and the corresponding Sonar checks. These setup PRs do not repair ORD-001. After human review and merge, check both main revisions and establish a fresh sample baseline before running Tirion again.
+
+## First Cloud analyses on 22 Dec
+
+The operator's [SonarQube organization](https://sonarcloud.io/organizations/lokeshrao69/projects) screenshot shows both projects analyzed at 11:08 on 22 Dec 2026. The organization key is `lokeshrao69`. These observations do not identify the analyzed commits, rule IDs or scanner method. Coverage was unavailable on both cards. Neither result qualifies as a pass.
+
+| Cloud project key | Visibility | Security findings | Quality gate |
+| --- | --- | --- | --- |
+| [Lokeshrao69_Night-Shift](https://sonarcloud.io/project/overview?id=Lokeshrao69_Night-Shift) | Public | 5 (D) | Not computed |
+| [Lokeshrao69_proofshift-orders](https://sonarcloud.io/project/overview?id=Lokeshrao69_proofshift-orders) | Private | 1 (C) | Not computed |
+
+Inspect the six findings in Cloud and record rule IDs and affected files before proposing repairs. Preserve the gate and require an actual passing result for the exact revision.
+
+## Local CI review on 22 Dec
+
+These local Git blob IDs identify the reviewed workflow files only. No GitHub Actions run or corresponding Cloud gate has been verified.
+
+| Repository | Gate job | Local workflow blob |
+| --- | --- | --- |
+| `Lokeshrao69/Night-Shift` | `verify` | `1b9c2b1fbd036f4f252b854158724811bcf1ecb4` |
+| `Lokeshrao69/proofshift-orders` | `baseline` | `b1257da6b48b60f2e2692c931135316817b46291` |
+
+Both files passed YAML parsing with duplicate-key rejection, Bash syntax checks, checks against C2's step names and 12 local shell cases each. Cases covered checkout mismatch, failed or skipped tests, stale test SHA, missing Cloud settings and repository scanner configuration. GitHub expression evaluation, artifact exchange and actual Cloud checks still require live runs.
+
+**After setup** — Review and publish the platform and sample changes through authorized branches. The sample change must contain only `.github/workflows/ci.yml`. Verify the main gate, then pin the updated sample base and generate a new repair. Preserve the original pilot. The live recovery demo and qualifying run remain outstanding.
+
+## C2c independently checked on 22 Dec
+
+**The duplicate baseline receipt defect is fixed in local tests.** Type checking, build and `npm test` passed with 40 tests, zero failures and zero skips. Both verifier interruption tests preserved the candidate, one worker sequence, one commit, one local report and a proof that validated after recovery. The Windows junction check passed on this host.
+
+- A separate source copy with no private pilot data installed seven packages using `npm ci --offline --ignore-scripts --no-audit --no-fund`. All three focused checks passed, covering recovery after baseline verification, tampered evidence and the missing-authority case that previously failed during Windows cleanup.
+- An additional disposable test killed the verifier after it saved the baseline receipt but **before** the atomic rename of `run.json`. The restart recovered that receipt and passed the same proof assertions. This used synthetic worker and probe responses with real Git history and a real process termination.
+- Draft branch and PR reconciliation passed against simulated provider responses. The draft intent journal is still in memory. Durable storage, live writes and live SonarQube checks remain outstanding.
+
+## C2c — Tirion's offline checkpoint repair
+
+Before production edits, both permanent kill tests reached a local pass but failed fresh proof (exit 1); a modified result hash with a recomputed run checksum also went green. The original C2b audit below records the baseline failure. Recovery now checks exclusive per-step receipts against the ordered manifest and admissions, revalidates the candidate, repeats confinement and fills only missing work. Final decisions use the proof validator without changing its exact length rule.
+
+`node --test test/c2b.test.ts`: 7 passed, 0 failed, 1 skipped (host denied junction creation, EPERM). Both real rename/kill points now prove the same head with fresh synthetic pins, one worker sequence, one commit, one publication and no gate. The changed hash quarantines. The missing-authority cleanup EPERM did not reproduce here; the original source-copy cause remains unknown. Cleanup validates fixture identity, avoids traversing junctions, clears Windows read-only flags only on single-link fixture files and reports remaining file modes on failure. No separate clean install was performed.
+
+The synthetic head case also exercises separate draft-operation grants, stable intents and reconciliation after ambiguous results. No live transport or persistent publisher is connected. The original live pilot resumed from triage, not mid-verification. A live recovery demonstration, remote gate and publication remain pending.
+
+## C2b review · 22 Dec 2026 (historical, before C2c)
+
+**Original recovery defect, fixed in C2c.** A process killed after the independent baseline check could resume with the same commit but produce evidence that C2 rejected.
+
+| Independent check | Result |
+| --- | --- |
+| Existing suite, local fixtures available | Type checking and build passed. `npm test` passed 37/37 including the Windows junction test. No skips. |
+| Disposable source copy, no private data | Offline `npm ci --ignore-scripts` installed 7 packages. The C1, C1 recovery, C2 and C2b tests passed 15, skipped 8 private cases and failed 1 during cleanup. The portable repair restart and quarantine cases passed. |
+| Extra interruption experiment | In a disposable copy of [the synthetic test](test/c2b.test.ts), kill the child after the atomic `run.json` rename for `independent_base:checks_recorded`. Resume and pin the resulting evidence with the existing test helper. The three worker calls ran once each. Local recovery reported `local_pass_pending_sonar`, then the proof command exited 1. |
+| Operator checks | `npm run c2 -- status` validated the original pilot. Fresh `status c1d` and `preflight` correctly blocked without approved evidence and configuration. No live gate, publication or qualification run. |
+
+**Original failure** — [Verification](src/c1.ts) repeated a completed baseline check on restart. The resulting stages were `preflight → repair → independent_base → independent_base → independent_head`. [Proof validation](src/c2-proof.ts) requires one baseline and one head check. C2c added permanent kill tests and retained that requirement.
+
+**Test reliability** — Windows returned `EPERM` in the cleanup hook of [the missing-authority test](test/c2b.test.ts#L12) on the clean copy and three focused reruns. Neither a short root path nor five cleanup retries with a 200 ms retry delay resolved it. These experiments used disposable copies. Check cleanup independently of the policy assertions.
+
+## C2b — Tirion's original offline handoff, no new live repair
+
+- `npm run c2 -- status` returned `local_pass_pending_sonar` for `c23a8676590b9ffbfc8684ad3563ec82d514d0fd` → `29d32dc17e4cfe354d7bede894df1fa51feaa2ff`; the final suite also validated the private pilot. Its bundle, digest, default branch derivation, trusted root and legacy C1d slot remain pilot-specific. No fresh approval, candidate, evidence, remote gate or publication was produced.
+- [Operator procedure](README.md#c2b--separate-ord-001-baseline-and-proof): separate `.git/proofshift-ord/active.json`, UUID bundle and exclusive run directory; only the approved CI blob may differ. `start-approved` and `recover-approved` reuse the C1 pipeline. Only after separate `proof.json` pins can `npm run c2 -- status c1d` accept the new proof. Use the `c1d` suffix consistently for plan, read-state and verify. Do not use the legacy commands or inherit a pilot receipt.
+- `npm run typecheck` and `npm run build` passed. `node --test --test-concurrency=1 test/c1.test.ts test/c2.test.ts test/c2b.test.ts`: 16 passed, 0 failed, 1 skipped. `npm test`: 36 passed, 0 failed, 1 skipped, including all seven private recovery tests passing. The same skip in both: Windows junction creation returned EPERM. Recheck that case on a junction-capable host. Initial test failures exposed duplicate synthetic session IDs and an omitted loopback false flag; fixed the doubles, not the acceptance criteria. No production deadlines changed.
+- [Portable tests](test/c2b.test.ts) substitute only in child test processes: synthetic trust root, worker, confinement and check receipts. They exercise actual temporary Git history, interruption at the Omega repair checkpoint, resumed verification, quarantine, mismatched policy and stale/cross-run pins without the private pilot. Not a live AppContainer, worker or Cloud demonstration. No separate clean checkout was built this turn.
+- Still required: independent workflow review and change, operator-controlled directory ACLs and pins, a separately authorized fresh Windows run and evidence review, then live exact-revision gate validation. Both workflows and all approvals remain unchanged. Trust assumes one protected writer; checksums do not authenticate coordinated replacement. Remote writes remain disconnected.
+
+## C2 — local adapters, live verification pending
+
+| Check | Result on 21 Dec |
+| --- | --- |
+| Full platform suite with local fixtures | `npm run typecheck`, `npm run build` and `npm test` passed. 31 passed, 0 failed, 0 skipped. The repair restart test completed in 133 seconds with the revised test harness deadline. Production timeouts are unchanged. |
+| [Offline pilot validation](src/c2-proof.ts) | `npm run c2 -- status` exited 0. The private bundle, parent, test digest and evidence match `29d32dc`. Separate `status c1d` exited 1 because this workspace lacks a second live C1d receipt. |
+| [Operator preflight](src/c2.ts) | `npm run preflight` exited 1 as expected without an approved configuration. No network access or publication. |
+| [Tests without private data](test/c2.test.ts) | In a disposable source copy with installed dependencies, `node --test --test-concurrency=1 test/c2.test.ts test/c1-recovery.test.ts` passed 5 and skipped 8. The skips comprise the private pilot and all seven C1d recovery tests. Provider responses were synthetic. |
+| [Discovery](src/c2-discovery.ts) and [gate](src/c2-gate.ts) | Implemented read-only review queue, draft intent and conflict checks, PR and main verification. No live provider responses, remote writes or quality results verified. |
+
+### Next contributions in order
+
+1. **CI maintainers** — Validate [the checkout and scan steps](README.md#github-actions-and-sonarqube-cloud) on GitHub for main and a PR. Record the real workflow ID, tested revision, Cloud analysis and check IDs. Keep verification blocked for missing or stale evidence.
+2. **Repair and evidence** — After a separately approved CI-only change, use the C2b procedure above for a fresh run and independent evidence review. Never relabel `c23a867` → `29d32dc` for a new SHA.
+3. **Operator** — Confirm repository IDs, reviewed workflow blobs, trusted check producers and two distinct Cloud projects. Verify the actual main gate and inspect live provider responses before accepting any PR. Keep approval files, tokens and private bundles out of Git.
+4. **Publication** — Implement separately authorized bot branch and draft PR creation with durable reconciliation. Connect discovery to Omega, demonstrate a real finding resolved, then prove recovery across publication. Current planning and read-only reconciliation cannot publish.
 
 ## Completed and checked locally
 

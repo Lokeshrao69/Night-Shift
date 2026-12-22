@@ -61,6 +61,77 @@ Use one trusted writer. Stop and inspect mismatches rather than deleting individ
 
 Pushes to main and PRs run lock verification, clean installation, type checking, compilation and tests with Node's LCOV reporter. For a trusted build, import the repository into the event's SonarQube Cloud organization during the event, confirm the project creation date and unchanged event gate, and select CI-based analysis rather than duplicate automatic analysis. Set repository variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` to the assigned identifiers. Store `SONAR_TOKEN` only as an Actions secret. Set `SONAR_CLOUD_APPROVED=true` as a repository variable only after approving transmission of analysis and coverage to Cloud. Trusted builds fail until approved and then wait for the remote gate. Fork and Dependabot PRs run local checks without the token or scan. Verify the actual main result in Cloud; a local test pass is not that result.
 
+## C2 — operator-only, local implementation (not live-verified)
+
+The scheduler and workers do not run C2. From this trusted platform checkout:
+
+```sh
+npm run preflight
+npm run c2 -- status
+npm run c2 -- status c1d
+npm run c2 -- plan
+```
+
+Preflight is offline and exits nonzero without a complete operator-approved `.proofshift-c2/approved.json`. It checks shape and separation, not ownership, permission or live availability. There is no default target. Keep the directory private and operator-controlled. The following non-secret template intentionally **does not validate**. Replace every placeholder and zero only after separately confirming both GitHub owner/names, immutable repository IDs, GitHub App IDs, workflow IDs and reviewed Git blob SHAs, exact job/check names and Cloud organization/project assignments. Do not derive authority from a remote, issue, session or successful preflight.
+
+```json
+{
+  "github": "api.github.com", "sonar": "sonarcloud.io",
+  "platform": {
+    "name": "<platform-owner>/<platform>", "id": 0, "organization": "<approved-org>", "project": "<platform-key>",
+    "actionsApp": 0, "sonarApp": 0, "workflow": "ci.yml", "workflowId": 0, "workflowBlob": "<reviewed-blob>",
+    "job": "<platform-job>", "sonarCheck": "<platform-cloud-check>"
+  },
+  "target": {
+    "name": "<target-owner>/<target>", "id": 0, "organization": "<approved-org>", "project": "<target-key>",
+    "actionsApp": 0, "sonarApp": 0, "workflow": "ci.yml", "workflowId": 0, "workflowBlob": "<reviewed-blob>",
+    "job": "<target-job>", "sonarCheck": "<target-cloud-check>"
+  }
+}
+```
+
+`status` reads the pinned pilot evidence and bundle HEAD `29d32dc17e4cfe354d7bede894df1fa51feaa2ff`, sole parent `c23a8676590b9ffbfc8684ad3563ec82d514d0fd`. It checks objects in a disposable clone without checkout or rerunning code. `plan` defaults to that pilot, records a deterministic, unauthorized draft intent in `.proofshift-c2/`, and never publishes. No remote write command exists.
+
+### C2b — separate ORD-001 baseline and proof
+
+No new approval is supplied. Use a trusted standalone platform checkout with a real `.git` directory, one trusted writer, and the Windows C1d prerequisites above, including the private `.proofshift-c1/toolchain/node_modules`. Reserve `.git/proofshift-ord/` for the operator. Protect it by OS permissions; the code rejects links, but cannot authenticate a writer who can replace both the pins and state. Do not use a linked worktree, tracked configuration, environment overrides, agent output or a CLI SHA as approval. The legacy `start`/`recover` still use the old base and `.proofshift-c1/c1d`; they cannot supply fresh C2 evidence.
+
+1. **Only after independent review of the exact-checkout infrastructure change**, put a self-contained Git bundle named `<runId>.bundle` with `main` at the new base in that operator directory. Use a new lowercase UUIDv4. Supply `active.json` there with exactly these keys (placeholders intentionally invalid):
+
+   ```json
+   {"trusted":"c23a8676590b9ffbfc8684ad3563ec82d514d0fd","base":"<40 lowercase hex>","ciBlob":"<approved 40-hex Git blob>","runId":"<uuid>"}
+   ```
+
+   The base must descend from the trusted sample, changing only `.github/workflows/ci.yml` to the reviewed, different `100644` blob. This checks the resulting trees, not workflow semantics. The manifest's exact UTF-8 bytes bind the run and Omega checkpoint. Do not edit or reformat it during a run.
+2. **Future separately authorized live operation only:** `node src/c1.ts start-approved` uses real workers. It creates `run-<runId>/` exclusively beside the manifest. After interruption use `node src/c1.ts recover-approved` with the same inputs, never a second start. Keep the entire run directory, bundle and manifest. Recovery never replays generation. Missing or conflicting state requires review. Neither command is an offline test.
+3. **Separate post-run review:** independently verify the candidate and private receipts. Only then supply `proof.json` beside `active.json`, with exactly `runId`, `base`, `binding` (SHA-256 of active.json), `head` and `tree` (full Git IDs), `test`, `evidence`, `run`, `checkpoint` (lowercase SHA-256 of frozen.txt, evidence.json, run.json and checkpoint.json respectively). No command auto-approves these pins. Do not copy the pilot or another run. `npm run c2 -- status c1d` rechecks those inputs, the private candidate ref and objects, incident, attempts, probe controls and positive Windows denial, and red/green receipts. It does not rerun code, attest billing or establish remote success. A local pass remains `local_pass_pending_sonar`.
+4. `npm run c2 -- plan c1d` additionally requires the C2 target approval to match `ci.yml` and the new blob. Later authenticated reads use `npm run c2 -- read-state c1d` and `npm run c2 -- verify <PR_NUMBER> c1d` with the new full base/head and `proofshift/ord-001-<first 12 head hex>`. Without the suffix these commands retain the historic pilot. No fallback occurs on an invalid fresh proof.
+
+Offline checks: `npm run typecheck`, `npm run build`, `node --test --test-concurrency=1 test/c1.test.ts test/c2.test.ts test/c2b.test.ts`, then `npm test`. `test/c2b.test.ts` uses only temporary history, test-only trust-root substitution, synthetic worker/probe/check results and real Git and Omega restart. Private pilot and C1d recovery tests remain separate and skip when the private candidate bundle is absent.
+
+### C2c — automated recovery, not a live demonstration
+
+The portable tests kill a child after repair and after each independent `checks_recorded` rename. Restart validates the candidate, journal and recorded admissions, obtains fresh confinement receipts and runs only missing checks. Keep the exclusive `check-*.json` receipts with the run. Missing or conflicting receipts are not reconstructed from a claimed pass. The original live pilot resumed from triage; a live mid-verification restart remains pending.
+
+`draftStep` is disconnected offline logic, not a publisher command. It revalidates fresh C1d pins and reconciles all PR states. Each operation needs a separate exact grant. The caller must retain the returned intent journal and reconcile with it after an uncertain outcome, never retry blindly. Only the test child simulates remote state. No durable publisher integration, external write or gate claim is provided.
+
+### Later authenticated reads only — not part of offline setup
+
+After independent operator authorization, inject a least-privilege read token as `C2_GITHUB_READ` into the isolated operator process only; `discover` also needs `C2_CLOUD_READ`. Never pass tokens as arguments, put them in shared dotenv files, or launch the service, models, tests or workers in that environment. Substitute the actual PR number and platform main SHA:
+
+```sh
+npm run c2 -- discover
+npm run c2 -- read-state
+npm run c2 -- verify <PR_NUMBER>
+npm run c2 -- main <PLATFORM_MAIN_40_HEX_SHA>
+```
+
+Discovery snapshots GitHub open issues, failed runs and open unresolved Cloud issues into a review-only queue, excluding PRs and free text. A missing Cloud permalink stays null. `read-state` checks branch and all PR states for conflicts; it cannot create or resume writes. Unsuffixed `verify` requires the immutable pilot and an open same-repository draft from `proofshift/ord-001-29d32dc17e4c` to main. `main` independently checks the platform push gate. Both take one bounded snapshot and re-read the revision. Missing, ambiguous, older than 24 hours, skipped or unrecognized evidence blocks acceptance. Retry manually after pending checks finish. Only successful snapshots produce gate receipts; do not treat a previous receipt as current status.
+
+**CI contract** — The [platform workflow](.github/workflows/ci.yml) and the separate orders workflow select `github.event.pull_request.head.sha` for PRs and `github.sha` for pushes. The `tests` job checks its checkout, runs the repository checks and produces coverage. A separate job (`verify` on the platform, `baseline` on orders) checks out the same revision and requires the tested SHA and job result to match. It runs the Cloud scan only for trusted events. The named steps for C2 are `Assert checkout <sha>`, `Repository tests` and `Cloud gate <organization>/<project> <sha>`.
+
+Configure [GitHub Actions analysis](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/ci-based-analysis/github-actions-for-sonarcloud) separately for each repository. Use distinct Cloud project keys and project-specific credentials. Both workflows currently target `https://sonarcloud.io`. Confirm the Cloud region and the [event gate](https://www.wemakedevs.org/hackathons/nightshift/rules) before enabling scans. Review and pin the actual workflow blob on both head and merge ref. The verifier also requires an approved Cloud app check linked to the exact project and PR or main context. Live payloads and check links still require confirmation. After the sample workflow lands, use a **new baseline and fresh repair evidence**. Never transfer the old pilot receipts to another SHA.
+
 ## Event and attribution
 
 Follow the [Night Shift rules](https://www.wemakedevs.org/hackathons/nightshift/rules). Use no employer material. During the event, record a genuine unattended run of at least six hours, demonstrate interruption and recovery, verify the unchanged main quality gate, make a demo of at most three minutes, and complete the feedback form. Never publish private state without review.
