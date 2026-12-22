@@ -10,6 +10,10 @@ const sha = (s: unknown) => typeof s === 'string' && /^[a-f0-9]{40}$/.test(s);
 function requirePin(ok: unknown): asserts ok {
   if (!ok) throw Error('invalid operator pins');
 }
+function exact(value: unknown, keys: string[]) {
+  return typeof value === 'object' && value !== null && Reflect.ownKeys(value).length === keys.length &&
+    keys.every(key => Object.hasOwn(value, key));
+}
 function regular(path: string) {
   const info = lstatSync(path);
   requirePin(info.isFile() && info.nlink === 1);
@@ -24,7 +28,7 @@ function manifest(name: string) {
 export function approval() {
   const raw = manifest('active.json');
   const p: { trusted: string; base: string; ciBlob: string; runId: string } = JSON.parse(raw);
-  requirePin(Object.keys(p).sort().join() === 'base,ciBlob,runId,trusted' && p.trusted === trusted &&
+  requirePin(exact(p, ['base', 'ciBlob', 'runId', 'trusted']) && p.trusted === trusted &&
     sha(p.base) && p.base !== trusted && sha(p.ciBlob) && typeof p.runId === 'string' &&
     /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(p.runId));
   return Object.freeze({ ...p, binding: digest(raw), state: resolve(operator, `run-${p.runId}`),
@@ -33,7 +37,7 @@ export function approval() {
 export type Approval = ReturnType<typeof approval>;
 export function proofPins(p: Approval) {
   const pins = JSON.parse(manifest('proof.json'));
-  requirePin(Object.keys(pins).sort().join() === 'base,binding,checkpoint,evidence,head,run,runId,test,tree' &&
+  requirePin(exact(pins, ['base', 'binding', 'checkpoint', 'evidence', 'head', 'run', 'runId', 'test', 'tree']) &&
     pins.runId === p.runId && pins.binding === p.binding && pins.base === p.base && sha(pins.head) && sha(pins.tree) &&
     [pins.run, pins.evidence, pins.test, pins.checkpoint].every(s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s)));
   return pins;

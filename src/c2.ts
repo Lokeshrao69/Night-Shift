@@ -96,9 +96,9 @@ export async function operator(args: string[]) {
       return receipt;
     }
     reason = 'operator read credentials unavailable';
-    const gh = reader('api.github.com', process.env.C2_GITHUB_READ!);
+    const gh = reader('api.github.com', repo, process.env.C2_GITHUB_READ!);
     if (command === 'discover') {
-      const cloud = reader('sonarcloud.io', process.env.C2_CLOUD_READ!);
+      const cloud = reader('sonarcloud.io', repo, process.env.C2_CLOUD_READ!);
       reason = 'incomplete discovery';
       const queue = await discover(gh, cloud, repo);
       save(resolve(root, `review-${repo.id}.json`), queue);

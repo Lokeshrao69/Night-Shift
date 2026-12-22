@@ -4,7 +4,22 @@
 
 **C1 — `local_pass_pending_sonar`.** The first ORD-001 candidate passed local verification after resuming from triage. The separate C1d automated regression now covers restart between repair and verification. Remote CI, the Cloud gate, a PR and the six-hour run remain unverified.
 
-## Current status · GitHub Actions configuration on 22 Dec
+## Night-Shift setup PR #1 · local gate repair, live scan pending
+
+Operator snapshot at `2026-12-22T06:04:51.3237069Z`, head `83202cd26c1f2d387398dfb79a159479b396d2ea`, Actions run `50985567588`, check `157405707707`, report SHA-256 `de68a3011b2c7c036b08763f79294e37d85140cf033f68a26b95d96cb69749f7`: exact checkout and repository tests passed; SonarCloud Code Analysis failed. `new_reliability_rating` was 4 and `new_security_rating` was 3 (maximum 1 each).
+
+- `typescript:S2871` at `src/c1-policy.ts:27,36` and `src/c2-read.ts:14`: replaced sorted string comparisons with exact own-key checks. The manifest binding still hashes the original bytes.
+- `tssecurity:S7044` and `tssecurity:S8476` at `src/c2-read.ts:42`: bound each reader to the selected approved repository and project. Provider-specific HTTPS templates validate routes, IDs, refs and queries before authorization. Synthetic tests cover both providers, query encoding, rejected requests with zero sends, redirects disabled, retries, timeout handling and redaction.
+
+Offline checks in order:
+
+1. `node --test --test-name-pattern="reject unapproved resources|approval requires exact" test/c2.test.ts` — exit 1 before production edits. `reject unapproved resources before transport` missed the expected rejection for `/repos/example/platform`; `approval requires exact own keys regardless of order` missed the expected exception for combined keys with inherited approvals. Same command after repair: exit 0, 2 passed, 0 failed or skipped.
+2. `node --test --test-name-pattern="approved provider|timeouts retry|explicit independent|draft and main|fresh plan|interrupted planning|discovery deduplicates|fresh run restarts|traversal and extra" test/c2.test.ts test/c2b.test.ts` — exit 0, 9 passed, 0 failed or skipped.
+3. `npm run typecheck && npm run build && npm test` — each exited 0. Full suite: 44 tests, 43 passed (including private immutable pilot), 0 failed, 1 skipped (host denied junction creation).
+
+This is platform setup work, not an ORD-001 repair on the orders target. The changes await human review. Only a new live SonarCloud scan of the repaired revision can establish a passing gate.
+
+## Earlier GitHub Actions configuration on 22 Dec
 
 The operator's GitHub CLI output confirmed the repository IDs, the presence of the `SONAR_TOKEN` repository secret and all three Actions variables for each repository. Both use `SONAR_ORGANIZATION=lokeshrao69` and `SONAR_CLOUD_APPROVED=true`. The project keys are listed below. The setup check read secret metadata only. It did not test token permissions, run a scanner or establish a passing gate.
 

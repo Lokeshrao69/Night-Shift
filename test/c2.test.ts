@@ -21,12 +21,84 @@ test('explicit independent allowlist only; failures never echo provider errors',
   for (const bad of [{}, { ...config, target: config.platform }, { ...config, github: 'example.invalid' },
     { ...config, target: { ...target, project: undefined } }, { ...config, extra: true }]) assert.throws(() => approve(bad));
   let calls = 0;
-  const read = reader('api.github.com', 'synthetic-secret', async () => ++calls === 1 ? new Response('', { status: 503 }) : Response.json({ ok: true }));
+  const read = reader('api.github.com', target, 'synthetic-secret', async () => ++calls === 1 ? new Response('', { status: 503 }) : Response.json({ ok: true }));
   assert.deepEqual(await read('/repos/example/test'), { ok: true });
   assert.equal(calls, 2);
   for (const send of [async () => { throw Error('synthetic-secret'); }, async () => Response.json({ value: 'synthetic-secret' })]) {
-    await assert.rejects(reader('api.github.com', 'synthetic-secret', send)('/repos/example/test'), /^Error: provider read blocked$/);
+    await assert.rejects(reader('api.github.com', target, 'synthetic-secret', send)('/repos/example/test'), /^Error: provider read blocked$/);
   }
+});
+
+test('reject unapproved resources before transport', async () => {
+  let calls = 0;
+  const send = async () => { calls++; return Response.json({}); };
+  const gh = reader('api.github.com', target, 'synthetic-gh', send);
+  const cloud = reader('sonarcloud.io', target, 'synthetic-cloud', send);
+  const root = '/repos/example/test';
+  for (const path of ['/repos/example/platform', '/repos/Example/test', '/repos/other/test', `${root}/secrets`,
+    `${root}/pulls/01`, `${root}/pulls/9007199254740992`, `${root}/pulls/7#x`, `${root}/pulls/7\n`,
+    `${root}/%2e%2e/test`, `${root}\\issues`, `${root}/branches/main?x=1`, '/api/issues/search?p=1',
+    `${root}/issues?state=open&per_page=100&page=11`, `${root}/actions/runs/1/attempts/0/jobs?per_page=100&page=1`,
+    `${root}/contents/.github/workflows/other.yml?ref=${candidate}`, `${root}/commits/main/check-runs?filter=all&per_page=100&page=1`,
+    `${root}/pulls?state=all&head=other:${branch}&per_page=100&page=1`, 'https://api.github.com/repos/example/test']) {
+    await assert.rejects(gh(path), /^Error: blocked$/);
+  }
+  const search = '/api/issues/search?organization=org&componentKeys=sample&resolved=false&statuses=OPEN&ps=100&p=1';
+  for (const path of [root, search.replace('sample', 'platform'), search.replace('org&', 'bad&'), search + '&p=2',
+    search + '&extra=true', search + '#', search.replace('OPEN', 'CLOSED'), search.replace('sample', '%73ample')]) {
+    await assert.rejects(cloud(path), /^Error: blocked$/);
+  }
+  assert.equal(calls, 0);
+});
+
+test('approval requires exact own keys regardless of order', () => {
+  const reordered = Object.fromEntries(Object.entries(target).reverse());
+  assert.deepEqual(approve({ target: reordered, platform: config.platform, sonar: config.sonar, github: config.github }), config);
+  const { project, ...rest } = target;
+  for (const bad of [rest, { ...rest, Project: project }, { ...target, extra: true },
+    Object.assign(Object.create({ project }), rest), { ...rest, 'project sonarApp': project }]) {
+    assert.throws(() => approve({ ...config, target: bad }), /^Error: blocked$/);
+  }
+  const combined = Object.assign(Object.create(config), { 'github platform': true, sonar: config.sonar, target });
+  assert.throws(() => approve(combined), /^Error: blocked$/);
+});
+
+test('approved provider routes encode queries and isolate bearers', async () => {
+  const repo = approve({ ...config, target: { ...target, project: 'example:test' } }).target;
+  const sent: string[] = [];
+  const send: typeof fetch = async (url, init) => {
+    const auth = new Headers(init?.headers).get('Authorization');
+    sent.push(`${auth} ${url}`);
+    assert.equal(init?.redirect, 'error');
+    assert.ok(init.signal instanceof AbortSignal && !init.signal.aborted);
+    return Response.json({ ok: true });
+  };
+  const gh = reader('api.github.com', repo, 'synthetic-gh', send);
+  const cloud = reader('sonarcloud.io', repo, 'synthetic-cloud', send);
+  const root = '/repos/example/test';
+  const page = 'per_page=100&page=10';
+  for (const route of ['', '/branches/main', `/git/matching-refs/heads/${branch}`, '/pulls/7',
+    `/contents/.github/workflows/ci.yml?ref=${candidate}`, `/commits/${candidate}/check-runs?filter=all&${page}`,
+    '/actions/jobs/8', '/actions/runs/9', `/actions/runs/9/attempts/1/jobs?${page}`,
+    `/issues?state=open&${page}`, `/actions/runs?status=failure&${page}`]) {
+    await gh(root + route);
+    assert.equal(sent.pop(), `Bearer synthetic-gh https://api.github.com${root}${route}`);
+  }
+  await gh(`${root}/pulls?state=all&head=example:${branch}&${page}`);
+  assert.equal(sent.pop(), `Bearer synthetic-gh https://api.github.com${root}/pulls?state=all&head=example%3A${encodeURIComponent(branch)}&${page}`);
+  const search = '/api/issues/search?organization=org&componentKeys=example%3Atest&resolved=false&statuses=OPEN&ps=100&p=2';
+  await cloud(search);
+  assert.equal(sent.pop(), `Bearer synthetic-cloud https://sonarcloud.io${search}`);
+});
+
+test('timeouts retry only three times and redact provider errors', async () => {
+  let calls = 0;
+  const read = reader('api.github.com', target, 'synthetic-gh', async () => {
+    calls++;
+    throw new DOMException('synthetic-gh', 'TimeoutError');
+  });
+  await assert.rejects(read('/repos/example/test'), /^Error: provider read blocked$/);
+  assert.equal(calls, 3);
 });
 
 function snapshot(main = false, revision = { base, head: candidate }) {

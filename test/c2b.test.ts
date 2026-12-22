@@ -116,6 +116,10 @@ test('fresh run restarts after repair; proof needs separate, matching operator p
   const pin = (value: unknown) => writeFileSync(resolve(operator, 'proof.json'), JSON.stringify(value));
   pin(pins);
   assert.equal(run('proof').disposition, 'local_pass_pending_sonar');
+  pin({ ...pins, extra: true });
+  run('proof', 1);
+  pin(Object.fromEntries(Object.entries(pins).reverse()));
+  assert.equal(run('proof').disposition, 'local_pass_pending_sonar');
   for (const bad of [{ runId: randomUUID() }, { head: policy.base }, { base: policy.trusted }, { evidence: digest('stale') }]) {
     pin({ ...pins, ...bad });
     run('proof', 1);
@@ -184,6 +188,8 @@ test('missing authority and wrong workflow blob fail closed', t => {
 
 test('traversal and extra dependency changes cannot reach probes or workers', t => {
   const { run, manifest, policy, cwd } = history(t, true);
+  manifest({ ...policy, extra: true });
+  assert.equal(run('start', 1).reason, 'invalid_operator_manifest');
   manifest({ ...policy, runId: '../other' });
   assert.equal(run('start', 1).reason, 'invalid_operator_manifest');
   manifest(policy);
