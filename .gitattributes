@@ -1,0 +1,3 @@
+# Preserve the exact bytes of evidence logs across Windows and Linux checkouts.
+runs/*.jsonl -text
+runs/recovery/**/*.jsonl -text

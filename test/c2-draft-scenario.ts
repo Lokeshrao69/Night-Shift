@@ -37,4 +37,5 @@ assert.notEqual(first.intent, second.intent);
 assert.equal((await draftStep(read, config, second.journal, open)).state, 'ambiguous');
 hasDraft = true;
 assert.equal((await draftStep(read, config, second.journal, open)).state, 'reconciled');
-console.log(JSON.stringify({ intents: second.journal.length }));
+if (process.argv[4] === 'c3') await import('./c3-scenario.ts');
+else console.log(JSON.stringify({ intents: second.journal.length }));

@@ -151,6 +151,28 @@ for (const stage of ['independent_base', 'independent_head']) {
   });
 }
 
+test('C3 survives process death after each accepted operation; watch requires fresh exact checks', t => {
+  const { run, policy, text, cwd, operator } = history(t);
+  run('repair');
+  const { head } = run('resume');
+  const before = text('evidence.json');
+  const e = JSON.parse(before);
+  writeFileSync(resolve(operator, 'proof.json'), JSON.stringify({ runId: policy.runId, binding: digest(JSON.stringify(policy)),
+    base: policy.base, head, tree: e.tree, test: e.test.sha256, evidence: digest(before),
+    run: digest(text('run.json')), checkpoint: digest(text('checkpoint.json')) }));
+  for (const stage of ['branch', 'draft', 'watch']) {
+    const child = spawnSync(process.execPath, [resolve('test/c1-interrupt.ts'), 'publisher', 'synthetic', 'c3', stage],
+      { cwd, encoding: 'utf8', timeout: 180000 });
+    assert.ifError(child.error);
+    if (stage === 'watch') {
+      assert.equal(child.status, 0, child.stderr);
+      assert.equal(JSON.parse(child.stdout).sha, head);
+    } else assert.notEqual(child.status, 0);
+    assert.equal(readFileSync(resolve(cwd, 'sends'), 'utf8'), stage === 'branch' ? 'B' : 'BD', child.stderr);
+    assert.equal(text('evidence.json'), before);
+  }
+});
+
 test('tampered independent receipt cannot become green', t => {
   const { run, text, state } = history(t);
   run('independent_head');
