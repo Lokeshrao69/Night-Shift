@@ -1,0 +1,7 @@
+{"at":"2026-12-22T11:01:16.931Z","event":"experiment_started","node":"v24.19.0","files":{"main.ts":"979efdd83faeb608a6616af97430c0aa25186ceb975d43215107f064616e51a2","service.ts":"193555a997408033fc86813ab6a268c58249ad832bde9290873b47a0f6c112ca","round.ts":"c06724606e759c09dfb47408bdfaf478f116a10a322fa800e569d4fb442874fb","workflow.ts":"5c66f8f8dfc796c2e3fb3415aa07b445a6512451133198934d3d8abfbe30e034"}}
+{"at":"2026-12-22T11:01:16.957Z","event":"service_started","pid":14600}
+{"at":"2026-12-22T11:01:24.872Z","event":"termination_requested","pid":14600,"sent":true}
+{"at":"2026-12-22T11:01:24.958Z","event":"service_stopped","code":null,"signal":"SIGKILL"}
+{"at":"2026-12-22T11:01:24.975Z","event":"checkpoint_verified","runId":"79227b6d-ecaf-482f-8b02-e14e1b077eda","completed":["triage","repair"],"next":["verify"],"candidateSha256":"78e8d17e1599f6143da59b1d4f272390b2cb1ad8f98c21dc9718ca2acb753708"}
+{"at":"2026-12-22T11:01:24.990Z","event":"service_restarted","pid":14828}
+{"at":"2026-12-22T11:01:32.446Z","event":"recovery_verified","runId":"79227b6d-ecaf-482f-8b02-e14e1b077eda","candidateUnchanged":true,"uniqueOperations":4,"disposition":"review_required"}
