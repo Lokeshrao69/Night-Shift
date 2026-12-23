@@ -81,7 +81,7 @@ export function checkState(rows: any[], name: string, app: number, head: string)
   if (!matches.length) return { state: 'missing' };
   const [c] = matches;
   if (matches.length !== 1 || c.app?.id !== app || c.head_sha !== head || !id(c.id)) return { state: 'ambiguous' };
-  const time = typeof c.completed_at === 'string' ? Date.parse(c.completed_at) : NaN;
+  const time = typeof c.completed_at === 'string' ? Date.parse(c.completed_at) : Number.NaN;
   const state = c.status !== 'completed' ? 'pending' : !(time <= Date.now()) ? 'unknown' :
     time < Date.now() - 86400000 ? 'stale' : c.conclusion === 'success' ? 'success' :
     c.conclusion === 'failure' ? 'failure' : 'unknown';
