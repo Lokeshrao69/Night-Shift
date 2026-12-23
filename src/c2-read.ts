@@ -53,7 +53,7 @@ function cloudUrl(repo: Repo, request: string) {
 }
 
 // Read also serves offline fixtures. Match its exact wire grammar, but construct a fresh URL from approved fields.
-function githubUrl(repo: Repo, request: string) {
+export function githubUrl(repo: Repo, request: string) {
   const [owner, name] = repo.name.split('/');
   const root = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
   valid(request.startsWith(root));

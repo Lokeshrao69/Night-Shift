@@ -37,13 +37,17 @@ export async function reconcile(read: Read, repo: Repo, revision = pilot) {
 // an intent. A lost response is indistinguishable from success until reconciled.
 type Operation = 'create_bot_branch' | 'open_draft';
 type DraftGrant = { repoId: number; base: string; branch: string; head: string; evidence: string; operation: Operation };
+export function operationKey(intent: string, grant: DraftGrant) {
+  const { repoId, base, branch, head, evidence, operation } = grant;
+  return digest(JSON.stringify({ plan: intent, repoId, base, branch, head, evidence, operation }));
+}
 export async function draftStep(read: Read, config: unknown, journal: readonly string[], grant?: DraftGrant) {
   const repo = approve(config).target;
   const proof = localProof('c1d');
   valid(proof.format === 'c1d' && 'runId' in proof && proof.runId && proof.head !== proof.base && proof.disposition === pending);
   const snapshot = await reconcile(read, repo, proof);
   const scope = { repoId: repo.id, base: proof.base, branch: snapshot.branch, head: proof.head, evidence: proof.evidence };
-  const key = (operation: Operation) => digest(JSON.stringify({ plan: snapshot.intent, ...scope, operation }));
+  const key = (operation: Operation) => operationKey(snapshot.intent, { ...scope, operation });
   const branch = key('create_bot_branch');
   const draft = key('open_draft');
   valid(Array.isArray(journal) && [[], [branch], [draft], [branch, draft]].some(history =>
