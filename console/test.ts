@@ -9,6 +9,7 @@ import { child, digest, hash, read, sealed } from './files.ts';
 import { dashboard, fresh, project } from './dashboard.ts';
 import { report, server } from './server.ts';
 import type { Round } from './receipts.ts';
+import { groupFailures, layout, overrunNote, utc } from './timeline.ts';
 
 const shift = '00000000-0000-4000-8000-000000000000', at = '2026-01-01T00:00:00.000Z';
 const now = Date.parse(at), head = 'a'.repeat(40), base = 'b'.repeat(40);
@@ -50,6 +51,45 @@ function fixture(t:TestContext,status='local_proof_blocked') {
   writeFileSync(log,lines.join(''));
   return {root,dir,folder,log,lines};
 }
+test('seven hours retain 84 cells and the true next-day endpoint',()=>{
+  const start='2026-12-22T17:14:44.521Z', end='2026-12-23T00:14:44.534Z';
+  const window=layout(start,end,420);
+  assert.equal(window.cells,84);
+  assert.equal(window.position(end),1000);
+  assert.equal(window.position('2026-12-22T20:44:44.521Z'),500);
+  assert.equal(overrunNote(window,true),'Ended 13 ms after schedule');
+  assert.equal(utc(end,start,true),'2026-12-23 00:14:44.534');
+  assert.deepEqual(window.ticks.map(t=>t.boundary),[21,42,63]);
+});
+test('smoke and single checks have a cell; full overruns extend the strip',()=>{
+  const later=(ms:number)=>new Date(now+ms).toISOString();
+  assert.equal(layout(at,later(60000),1).cells,1);
+  assert.equal(layout(at,at,0).cells,1);
+  assert.equal(layout(at,later(599999),5).cells,1);
+  const window=layout(at,later(600000),5);
+  assert.equal(window.cells,2);
+  assert.equal(overrunNote(window,true),'Ended 300000 ms after schedule · extended by 1 cell');
+  assert.match(overrunNote(window,false),/^Last event/);
+});
+test('UTC dates are explicit on endpoints and after midnight',()=>{
+  const start='2026-01-01T23:59:59.000Z';
+  assert.equal(utc(start,start),'23:59:59');
+  assert.equal(utc(start,start,true),'2026-01-01 23:59:59.000');
+  assert.equal(utc('2026-01-02T00:00:00.000Z',start),'2026-01-02 00:00:00');
+});
+test('failed observations group by source and reason across cycles',()=>{
+  const failure={source:'candidate',reason:'unavailable_or_timeout'};
+  const rounds=Array.from({length:84},(_,i)=>({cycle:i+1,failures:[failure]}));
+  assert.deepEqual(groupFailures(rounds),[{...failure,count:84,range:'C1–C84'}]);
+  rounds.push({cycle:85,failures:[{...failure,reason:'unsafe_or_incomplete'},{...failure,source:'target.main'}]});
+  assert.deepEqual(groupFailures(rounds).map(g=>g.count),[84,1,1]);
+});
+test('failure groups remain redacted in completed reports',t=>{
+  const s=project(fixture(t).dir,shift,null,now,true);
+  assert.equal(s.failureGroups.length,6);
+  assert.deepEqual(JSON.parse(report(s,'json')[1]).failureGroups,s.failureGroups);
+  assert.doesNotMatch(JSON.stringify(s.failureGroups),/SECRET|987654321|00000000-0000|<script>|operator|payload/);
+});
 test('deduplicated projection and all report formats omit private fields',async t=>{
   const {root} = fixture(t);
   const data = await dashboard(root,'operator');
