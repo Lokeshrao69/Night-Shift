@@ -8,6 +8,18 @@ ProofShift asks a coding worker to reproduce a bug before it can propose a repai
 
 [Open the console setup guide](docs/console.md) · [Original agent handover excerpt and post-run review](runs/2026-12-23/agent-handover.html)
 
+## Night Shift requirements at a glance
+
+| Requirement | Where to check it |
+| --- | --- |
+| Built with Tirion | Tirion was the primary implementer of the platform and console, mostly in bounded headless sessions with supervisor review. At runtime it also wrote the ORD-001 regression test and repair (see [Event and attribution](#event-and-attribution)). |
+| Agents run on Omega | The investigator, repair engineer and verifier graph lives in [`src/workflow.ts`](src/workflow.ts). The overnight supervisor uses Omega's native schedule due-state and checkpoints ([docs/shift.md](docs/shift.md)). |
+| SonarQube Cloud gate on main | [Platform analysis](https://sonarcloud.io/project/overview?id=Lokeshrao69_Night-Shift), using the unchanged event gate. On [PR #2](https://github.com/Lokeshrao69/Night-Shift/pull/2) the gate failed at 62.3% new-code coverage, plus rule S7773. Tirion added offline tests and fixed the rule, and the same gate passed at 91.2%. |
+| Six or more unattended hours | [Sanitized seven-hour log](runs/shift-99e920a1-98fc-4e40-9ce7-9b9ac29445e4.jsonl): 84 Omega cycles, no gaps or restarts. Check it with `node --test test/verify-night.mjs`. |
+| Pull-the-plug test | `node test/recovery-demo.mjs` kills the service after Omega checkpoints the repair. A new process resumes at verification without repeating the repair. See [Reproduce a process interruption](#reproduce-a-process-interruption). |
+| Morning report | [morning.md](runs/2026-12-23/morning.md), with the original automatic excerpt kept apart from later review in [agent-handover.html](runs/2026-12-23/agent-handover.html). |
+| Nothing merges on a local pass | A local pass stays `local_pass_pending_sonar` until GitHub Actions and SonarQube pass the exact draft revision. ORD-001 is still pending because its draft has not been published. |
+
 ## Overnight evidence · 23 December 2026
 
 **84 cycles in seven hours. ORD-001 stayed pending.** The read-only shift reviewed the earlier controlled repair and polled seven discovery feeds. Four Sonar findings and four historical CI failures need review. Every cycle found the draft missing. All 252 failed attempts were for the candidate checks. The scheduler generated no new repairs or PRs.
@@ -217,6 +229,6 @@ Configure [GitHub Actions analysis](https://docs.sonarsource.com/sonarqube-cloud
 
 Follow the [Night Shift rules](https://www.wemakedevs.org/hackathons/nightshift/rules). Use no employer material. During the event, record a genuine unattended run of at least six hours, demonstrate interruption and recovery, verify the unchanged main quality gate, make a demo of at most three minutes, and complete the feedback form. Never publish private state without review.
 
-Tirion by Sonar was the primary implementer using ChatGPT sign-in. It also authored the orders regression and repair during execution. Future AGI Omega runs the agent graph, supervises the CLI worker and persists checkpoints. OpenAI Codex (Astra) handled architecture, environment checks, operator launchers, independent review, transport and recovery tests, documentation and handover preparation. The timeout fixture uses deterministic TypeScript providers.
+Tirion by Sonar was the primary implementer using ChatGPT sign-in. It also authored the orders regression and repair during execution. Future AGI Omega runs the agent graph, supervises the CLI worker and persists checkpoints. OpenAI Codex (Astra) handled architecture, environment checks, operator launchers, independent review, transport and recovery tests, documentation and handover preparation. Anthropic Claude Code was used on 23 December for supervision, review of Tirion's output, test execution, CI and Sonar triage, and documentation. The timeout fixture uses deterministic TypeScript providers.
 
 License: MIT (see LICENSE).
