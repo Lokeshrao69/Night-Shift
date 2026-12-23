@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { request } from 'node:http';
 import { once } from 'node:events';
-import { child, digest, hash, read, sealed } from './files.ts';
+import { child, digest, hash, local, read, sealed } from './files.ts';
 import { dashboard, fresh, project } from './dashboard.ts';
 import { report, server } from './server.ts';
 import type { Round } from './receipts.ts';
@@ -124,6 +124,24 @@ test('stale, incomplete, interrupted and wrong-head snapshots never pass',()=>{
   assert.ok(!fresh({...r,checked:[now-86400001,now]},proof,now,now,[]));
   assert.ok(!fresh({...r,complete:false},proof,now,now,[]));
 });
+test('ORD-001 accepts reordered exact keys but rejects extra or missing keys',async t=>{
+  const git = temp(t), ord = join(git,'proofshift-ord'), dir = join(ord,`run-${shift}`);
+  mkdirSync(dir,{recursive:true});
+  const required = {trusted:'c23a8676590b9ffbfc8684ad3563ec82d514d0fd',runId:shift,base};
+  const exact = {...required,ciBlob:head};
+  async function check(active:object) {
+    const raw = JSON.stringify(active), binding = digest(raw);
+    const run = {runId:shift,base,binding,incident:'ORD-001',attempts:2,
+      terminal:{disposition:'quarantined',reason:'two_attempts_exhausted'}};
+    writeFileSync(join(ord,'active.json'),raw);
+    writeFileSync(join(dir,'binding'),binding);
+    writeFileSync(join(dir,'run.json'),JSON.stringify({run,checksum:hash(run)}));
+    return local(git);
+  }
+  assert.deepEqual(await check(exact),{attempts:2,quarantine:true,reason:'two_attempts_exhausted'});
+  assert.equal(await check({extra:true,...exact}),null);
+  assert.equal(await check(required),null);
+});
 test('confined assets, exact authority, origin, method and bearer',async t=>{
   const root = temp(t), dist = join(root,'console','dist'), assets = join(dist,'assets');
   mkdirSync(assets,{recursive:true});
@@ -147,6 +165,13 @@ test('confined assets, exact authority, origin, method and bearer',async t=>{
   const path='/api/snapshot';
   assert.equal(await get(path),401);
   assert.equal(await get(path,{authorization:'Bearer key'}),200);
+  const origin = `http://127.0.0.1:${port}`;
+  assert.equal(await get('/',{origin}),200);
+  assert.equal(await get('/',{origin,host:`localhost:${port}`}),403);
+  for (const other of [`http://127.0.0.1:${port===65535?65534:port+1}`,`http://localhost:${port}`,
+    `https://127.0.0.1:${port}`,`http://127.0.0.2:${port}`]) {
+    assert.equal(await get('/',{origin:other}),403,other);
+  }
   assert.equal(await get(path,{origin:'null'}),403);
   assert.equal(await get('/',{host:'localhost'}),403);
   assert.equal(await get('/',{},'POST'),405);

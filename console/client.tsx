@@ -18,7 +18,7 @@ const icons = [
   'M20 12a9 9 0 1 1-6-8.5 M8 11l4 4L22 4',
   'M5 10h14v11H5Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3'
 ];
-function Icon({n}:{n:number}) {
+function Icon({n}:Readonly<{n:number}>) {
   return <svg width={n===6?28:18} height={n===6?28:18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={n===6?2:1.45} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[n]}/></svg>;
 }
 async function request(path:string,signal?:AbortSignal) {
@@ -34,7 +34,7 @@ async function download(key:string,format:string) {
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-function Empty({blocked}:{blocked:boolean}) {
+function Empty({blocked}:Readonly<{blocked:boolean}>) {
   return <section><h2>{blocked?'Evidence unavailable':'Waiting for a shift'}</h2>
     <p>{blocked?'Preserve the receipts. A partial write may clear on the next poll. Do not edit evidence.':'Use a configured Windows operator checkout. Run from its root in another terminal.'}</p>
     <pre>node src/shift.ts check{'\n'}node src/shift.ts start --minutes 10{'\n'}node src/shift.ts start</pre>
