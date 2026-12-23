@@ -79,7 +79,7 @@ test('offline supervisor seals a single check and only reopens matching evidence
     assert.equal(result.status, status, result.stderr);
     if (status) assert.match(result.stderr, /Shift blocked/);
     assert.doesNotMatch(result.stdout + result.stderr, /Hidden|lab\/private/);
-    return result.stdout.trim().split('\n').map(line => JSON.parse(line));
+    return result.stdout.trim().split('\n').filter(Boolean).map(line => JSON.parse(line));
   }
   const [{ shift }, summary] = run(0, 'check');
   assert.match(shift, /^[a-f0-9-]{36}$/);
