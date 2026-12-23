@@ -1,11 +1,11 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, linkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, linkSync, realpathSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { request } from 'node:http';
 import { once } from 'node:events';
-import { child, digest, hash, local, read, sealed } from './files.ts';
+import { audit, child, digest, hash, local, read, sealed } from './files.ts';
 import { dashboard, fresh, project } from './dashboard.ts';
 import { report, server } from './server.ts';
 import { reportFormats, reportPath, snapshotPath } from './routes.ts';
@@ -144,6 +144,41 @@ test('stale, incomplete, interrupted and wrong-head snapshots never pass',()=>{
   assert.ok(!fresh(r,proof,now,now,[{to:at}]));
   assert.ok(!fresh({...r,checked:[now-86400001,now]},proof,now,now,[]));
   assert.ok(!fresh({...r,complete:false},proof,now,now,[]));
+});
+test('audit accepts nested regular files',t=>{
+  const root = realpathSync.native(temp(t)), folder = join(root,'a','b');
+  mkdirSync(folder,{recursive:true});
+  writeFileSync(join(root,'run.json'),'{}');
+  writeFileSync(join(folder,'result'),'ok');
+  assert.doesNotThrow(()=>audit(root));
+});
+test('audit accepts 47 nested directories and rejects 49',t=>{
+  const root = realpathSync.native(temp(t));
+  const deep = join(root,...Array<string>(47).fill('d'));
+  mkdirSync(deep,{recursive:true});
+  assert.doesNotThrow(()=>audit(root));
+  mkdirSync(join(deep,'d','d'),{recursive:true});
+  assert.throws(()=>audit(root),/Invalid evidence/);
+});
+test('audit rejects hard-linked regular files',t=>{
+  const root = realpathSync.native(temp(t)), file = join(root,'file');
+  writeFileSync(file,'ok');
+  linkSync(file,join(root,'alias'));
+  assert.throws(()=>audit(root),/Invalid evidence/);
+});
+test('audit rejects symbolic links',t=>{
+  const root = realpathSync.native(temp(t)), file = join(root,'file');
+  writeFileSync(file,'ok');
+  try {
+    symlinkSync(file,join(root,'alias'),'file');
+  } catch (error) {
+    if (process.platform==='win32' && error instanceof Error && 'code' in error && error.code==='EPERM') {
+      t.skip('Windows denied permission to create a symbolic link (EPERM)');
+      return;
+    }
+    throw error;
+  }
+  assert.throws(()=>audit(root),/Invalid evidence/);
 });
 test('ORD-001 accepts reordered exact keys but rejects extra or missing keys',async t=>{
   const git = temp(t), ord = join(git,'proofshift-ord'), dir = join(ord,`run-${shift}`);

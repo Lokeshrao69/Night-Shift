@@ -48,7 +48,7 @@ export type Local = { attempts: number; reason: string; quarantine: boolean; pro
   history?: { attempt:number; regression:boolean; suite:boolean }[] };
 
 // Bound the platform validator's recursive inspection before invoking it.
-function audit(dir: string) {
+export function audit(dir: string) {
   auditDirectory(dir, { entries: 30000 }, 0);
 }
 function auditDirectory(dir: string, budget: { entries: number }, depth: number) {
