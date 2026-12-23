@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Dashboard, Shift } from './dashboard.ts';
-import { Overview, Queue, Stream, Repair, Morning, Settings, clock, duration } from './views.tsx';
+import { Overview, Queue, Stream, Repair, Morning, Settings, duration } from './views.tsx';
+import { utc } from './timeline.ts';
 import './style.css';
 
 const token = location.hash.slice(1);
@@ -83,10 +84,10 @@ function App() {
     <small>LOCAL CONSOLE<br/>127.0.0.1</small></aside>
     <div className="min-w-0"><header>
       <select aria-label="Shift (UTC)" value={selection} onChange={e=>{select(e.target.value);set(undefined);}}>
-        <option value="">Latest shift</option>{data?.runs.map((r,i)=><option key={r.key} value={r.key}>{r.start.slice(0,10)} · {clock(r.start)} UTC / {i+1}</option>)}
+        <option value="">Latest shift</option>{data?.runs.map((r,i)=><option key={r.key} value={r.key}>{utc(r.start,r.start,true)} UTC / {i+1}</option>)}
       </select>
       <span>Elapsed <b>{s?duration(Date.parse(s.end)-Date.parse(s.start)):'—'}</b></span>
-      <span className="refresh">{data?'Polled '+clock(updated)+' UTC':'Not synced'}</span><span><Icon n={7}/>Read-only</span></header>
+      <span className="refresh">{data?'Polled '+utc(updated,s?.start??updated)+' UTC':'Not synced'}</span><span><Icon n={7}/>Read-only</span></header>
       <main><div className="heading"><h1>{pages[page]}</h1>{s && <small>{s.live?'Observing':s.done?'Completed · history':'No recent heartbeat'} / {s.start.slice(0,10)} UTC</small>}</div>
         {!token || error ? <section role="alert">Session unavailable. Reopen the launch link printed by the local server.</section> : !data ? <p>Reading local evidence…</p> : <div key={data.key} className="stack">
           {!!data.blocked && <p className="warn" role="status">Some evidence was rejected. Latest coverage cannot be confirmed.</p>}

@@ -1,3 +1,4 @@
+import { groupFailures } from './timeline.ts';
 import { createHmac } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { child, directory, ensure, hash, local, read, sealed, uuid, type Local, type Proof } from './files.ts';
@@ -67,9 +68,10 @@ export function project(dir:string, shift:string, ord:Local|null, now:number, la
   const count = (event:string) => events.filter(e => e.event === event).length;
   const failures = rounds.reduce((n,r) => n+r.failures.length,0);
   const summary = `${rounds.filter(r=>r.complete).length} cycles completed. ${queue.size} incidents need human review; absence later does not prove resolution. ` +
-    `${failures} incomplete sources. ${timing.gaps.length ? 'Observation interrupted; repeat an uninterrupted window.' : 'No recorded continuity breaks.'} ` +
+    `${failures} cycle-level failed observations. ${timing.gaps.length ? 'Observation interrupted; repeat an uninterrupted window.' : 'No recorded continuity breaks.'} ` +
     `${status}. No repairs or publication by this shift.`;
   return { start,minutes,end,done,live,passing,expires,status,summary,events,...timing,incidents:[...queue.values()],failures,
+    failureGroups:groupFailures(rounds),
     reads:count('read')+count('retry'),retries:count('retry'),failedReads:count('read_failed'),recoveries:count('resume'),
     costUsd:null as number|null, modelCalls:0,
     rounds:rounds.map(r => ({cycle:r.cycle,at:r.at,stage:r.stage,complete:r.complete,failures:r.failures,snapshots:r.snapshots,
