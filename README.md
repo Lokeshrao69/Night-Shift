@@ -1,10 +1,61 @@
 # ProofShift
 
-[Project progress and open contributor tasks](progress.md)
+**You sleep. Your bugs get fixed. Every fix comes with proof.**
 
-A local, zero-spend overnight timeout repair service. Three Omega agents confirm an incident, propose an updated timeout, and verify that the proposal covers the observed delay without exceeding 5 seconds. Their model providers are deterministic TypeScript functions, **not live LLMs**. This is a fixture-only implementation, not an authorization to repair external code. It never applies a proposal, creates a PR, merges or deploys.
+ProofShift asks a coding worker to reproduce a bug before it can propose a repair. An independent verifier runs the frozen regression against both commits. The operator can review the evidence before authorizing a branch and a draft PR. A local pass stays pending until GitHub and SonarQube confirm that exact PR revision.
 
-## Run from the checkout root
+[Project progress](progress.md) · [Recovery capture](runs/recovery/timeout-79227b6d/observer.jsonl) · [Platform analysis](https://sonarcloud.io/project/overview?id=Lokeshrao69_Night-Shift)
+
+[Open the console setup guide](docs/console.md) · [Original agent handover excerpt and post-run review](runs/2026-12-23/agent-handover.html)
+
+## Overnight evidence · 23 December 2026
+
+**84 cycles in seven hours. ORD-001 stayed pending.** The read-only shift reviewed the earlier controlled repair and polled seven discovery feeds. Four Sonar findings and four historical CI failures need review. Every cycle found the draft missing. All 252 failed attempts were for the candidate checks. The scheduler generated no new repairs or PRs.
+
+[Morning report](runs/2026-12-23/morning.md) · [Downloadable HTML](runs/2026-12-23/morning.html) · [Summary and cycle times](runs/2026-12-23/morning.json) · [Sanitized log](runs/shift-99e920a1-98fc-4e40-9ce7-9b9ac29445e4.jsonl)
+
+With Node 24, run `node --test test/verify-night.mjs` from this checkout. No installation or account is needed. The audit checks log integrity and continuity, including two negative tests on altered copies. Counts of distinct issues and main checks come from the operator's private receipts. The [separate recovery demo](test/recovery-demo.mjs) did not interrupt this run.
+
+## What runs today
+
+| Entry point | Scope | Evidence |
+| --- | --- | --- |
+| `npm start` | Controlled timeout fixture, deterministic providers, no credentials | One scheduling check, candidate, verification and review report |
+| `node src/c1.ts start-approved` | Windows operator with a pinned orders sample and subscription-backed Tirion | Omega checkpoints, test bytes, repair commit, independent red/green checks and local Proof Card |
+| `node src/c2.ts status c1d` | Read the independently pinned local proof | Revalidates exact inputs and receipts without calling a worker |
+| `node src/c3.ts preview` | Operator with GitHub access and a reviewed publication plan | Checks branch and PR state before any separately authorized publication |
+| `node src/shift.ts check` | Windows, approved repositories and stored GitHub CLI login | One read-only cycle, independent proof review and three report formats |
+| `node src/shift.ts start` | Same operator setup, seven hours by default | [Omega scheduling, recovery and operator guide](docs/shift.md) |
+
+The orders sample is a private, controlled test application. The local repair has passed independent tests. Both setup main gates passed. Publishing the repair and checking its PR are separate steps. The overnight supervisor checks GitHub issues, failed CI, both main revisions and public Sonar findings. It revalidates the earlier controlled repair and checks for its exact draft PR. New incidents remain in review. No automatic merge or deployment is supported.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Sample["Pinned sample and issue fixture"] --> I
+  subgraph Omega["Omega workflow"]
+    I["Investigator"] -->|Saved brief| R["Repair engineer"]
+    R -->|Frozen test and candidate| V["Independent verifier"]
+  end
+  I -->|Insufficient evidence| Hold["Human review"]
+  R -->|Limited task| T["Tirion CLI"]
+  T -->|Test or expression| R
+  V -->|Check failed| Q["Quarantine"]
+  V -->|Local pass| P["Private proof and operator review"]
+  P -->|Explicit grants| B["Create bot branch and draft PR"]
+  B --> CI["GitHub Actions and SonarQube"]
+  CI --> G{"Current SHA and checks match?"}
+  G -->|Yes| E["Verified receipt"]
+  G -->|No| Hold
+  I -.-> C[(Omega checkpoints)]
+  R -.-> C
+  B -.-> J[(Publication intents)]
+```
+
+The worker receives a constrained task without repository access. The host validates its output and materializes only the approved test and pagination expression. The verifier uses fresh worktrees and Windows confinement probes. The GitHub reader also supports discovery of issues, CI failures and Cloud findings. Those inputs are review-only.
+
+## Run the timeout fixture from the checkout root
 
 Tested with Node 24.19.0 and npm 12.0.2. No credentials are required.
 
@@ -35,7 +86,19 @@ The separate `src/c1.ts` entry point uses real Omega-supervised Tirion sessions.
 
 `node --test test/c1-recovery.test.ts` needs the above local inputs and the preserved `ORD-001-29d32dc.bundle` under `.proofshift-c1/ORD-001-c23a8676590b9ffbfc8684ad3563ec82d514d0fd-appcontainer/`, with HEAD at `29d32dc17e4cfe354d7bede894df1fa51feaa2ff`. Tests skip when that private fixture is unavailable; a skip is not recovery proof. Only disposable directories are written. Child-only doubles replace model, admission and launcher boundaries. The positive restart test uses actual Omega checkpoints, Git commits, subprocess termination, pinned code, Node assertions and the prepared compiler. Failure injection is automated test evidence, not a live worker, AppContainer, billing or unattended-shift demonstration.
 
-## A1 recovery and local crash demo
+## Reproduce a process interruption
+
+After installing the locked dependencies, run the observer from the checkout root.
+
+```sh
+node test/recovery-demo.mjs
+```
+
+The observer starts the real timeout service in a new directory, waits for the Omega checkpoint after repair and sends `SIGKILL` to that child. It starts a second process only after the first has exited and the checkpoint and original events have been validated. Success requires the same run ID, unchanged candidate file and four unique operations. The final two events must indicate recovery. If the service finishes before the observer can interrupt it, the test fails and retains its capture.
+
+Compare [the two events before restart](runs/recovery/timeout-79227b6d/events-before-restart.jsonl) with [the four final events](runs/recovery/timeout-79227b6d/capture-complete.json). The observer prints a private directory for each execution. Keep raw checkpoints private. This demonstration uses the deterministic timeout fixture. The separately tested publisher uses synthetic provider replies during interruption tests. Neither test establishes six unattended hours.
+
+## A1 automated recovery tests
 
 ```sh
 node --test test/durability.test.ts
@@ -61,7 +124,7 @@ Use one trusted writer. Stop and inspect mismatches rather than deleting individ
 
 Pushes to main and PRs run lock verification, clean installation, type checking, compilation and tests with Node's LCOV reporter. For a trusted build, import the repository into the event's SonarQube Cloud organization during the event, confirm the project creation date and unchanged event gate, and select CI-based analysis rather than duplicate automatic analysis. Set repository variables `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` to the assigned identifiers. Store `SONAR_TOKEN` only as an Actions secret. Set `SONAR_CLOUD_APPROVED=true` as a repository variable only after approving transmission of analysis and coverage to Cloud. Trusted builds fail until approved and then wait for the remote gate. Fork and Dependabot PRs run local checks without the token or scan. Verify the actual main result in Cloud; a local test pass is not that result.
 
-## C2 — operator-only, local implementation (not live-verified)
+## C2 — operator proof, discovery and gate checks
 
 The scheduler and workers do not run C2. From this trusted platform checkout:
 
@@ -90,7 +153,7 @@ Preflight is offline and exits nonzero without a complete operator-approved `.pr
 }
 ```
 
-`status` reads the pinned pilot evidence and bundle HEAD `29d32dc17e4cfe354d7bede894df1fa51feaa2ff`, sole parent `c23a8676590b9ffbfc8684ad3563ec82d514d0fd`. It checks objects in a disposable clone without checkout or rerunning code. `plan` defaults to that pilot, records a deterministic, unauthorized draft intent in `.proofshift-c2/`, and never publishes. No remote write command exists.
+`status` reads the pinned pilot evidence and bundle HEAD `29d32dc17e4cfe354d7bede894df1fa51feaa2ff`, sole parent `c23a8676590b9ffbfc8684ad3563ec82d514d0fd`. It checks objects in a disposable clone without checkout or rerunning code. `plan` defaults to that pilot and records a deterministic, unauthorized draft intent in `.proofshift-c2/`. Use the `c1d` suffix for the fresh run. Only the separate C3 operator can request publication.
 
 ### C2b — separate ORD-001 baseline and proof
 
@@ -113,7 +176,25 @@ Offline checks: `npm run typecheck`, `npm run build`, `node --test --test-concur
 
 The portable tests kill a child after repair and after each independent `checks_recorded` rename. Restart validates the candidate, journal and recorded admissions, obtains fresh confinement receipts and runs only missing checks. Keep the exclusive `check-*.json` receipts with the run. Missing or conflicting receipts are not reconstructed from a claimed pass. The original live pilot resumed from triage; a live mid-verification restart remains pending.
 
-`draftStep` is disconnected offline logic, not a publisher command. It revalidates fresh C1d pins and reconciles all PR states. Each operation needs a separate exact grant. The caller must retain the returned intent journal and reconcile with it after an uncertain outcome, never retry blindly. Only the test child simulates remote state. No durable publisher integration, external write or gate claim is provided.
+C2's `draftStep` is a decision function, not a transport. C3 supplies its durable journal and separate operator command.
+
+### C3 — reviewed ORD-001 draft only (not live-verified)
+
+For a later authorized operator only, use Node 24 from the trusted Windows checkout above. Require the exact reviewed C2b pins, private sample, approved.json and existing unauthorized `plan c1d` receipt. Protect all operator files with OS permissions; keep the checkout, PATH, executables and credential stores trusted and stable. Use the standard `C:\Program Files\Git\cmd\git.exe` with authenticated Git Credential Manager and `C:\Program Files\GitHub CLI\gh.exe` signed in to github.com. No token arguments. Even preview and watch make authenticated GETs.
+
+```text
+node src/c3.ts preview
+node src/c3.ts publish <create_bot_branch_grant>
+node src/c3.ts publish <open_draft_grant>
+node src/c3.ts publish <create_bot_branch_grant> <open_draft_grant>
+node src/c3.ts watch
+```
+
+Review preview's full receipt, immutable target ID, base, branch, head, evidence and configuration against the approved inputs. Substitute the **64 lowercase hex `grant`** from the corresponding `operations` entry only when explicitly authorized for that operation. These are scope confirmations, not secrets or signatures. The two-grant form is an alternative to separate invocations. The first operation creates only an absent ref; the second opens only a same-repository draft to main. No regular PR fallback, ready transition, merge or notifications.
+
+Preserve `.git/proofshift-ord/c3-<repoId>-<head prefix>/` across restarts, even on failure. Never edit, delete or reset intents. Re-run preview or watch to reconcile; supply grants again only for authorized publication. Missing state after bounded polling, incompatible drafts, conflicting PRs or interrupted journal creation require manual investigation, not another send. A reconciled PR remains pending. Watch takes one fresh gate snapshot; repeat after pending checks finish. Only exact success writes a separate `c3-verified-<uuid>.json` beside the journal. A past receipt is not current status. Main and PR state cannot be locked atomically across providers; keep the repositories stable during publication.
+
+Focused offline checks: `node --test --test-concurrency=1 test/c2.test.ts test/c2b.test.ts test/c3.test.ts`, `npm run typecheck`, `npm run build`. The C3 crash scenario runs inside C2b's disposable synthetic child.
 
 ### Later authenticated reads only — not part of offline setup
 
@@ -136,6 +217,6 @@ Configure [GitHub Actions analysis](https://docs.sonarsource.com/sonarqube-cloud
 
 Follow the [Night Shift rules](https://www.wemakedevs.org/hackathons/nightshift/rules). Use no employer material. During the event, record a genuine unattended run of at least six hours, demonstrate interruption and recovery, verify the unchanged main quality gate, make a demo of at most three minutes, and complete the feedback form. Never publish private state without review.
 
-Tirion by Sonar was the primary implementer using ChatGPT sign-in. OpenAI Codex (Astra) supported planning, environment review, independent testing and contributor documentation. The local fixture service uses deterministic TypeScript providers.
+Tirion by Sonar was the primary implementer using ChatGPT sign-in. It also authored the orders regression and repair during execution. Future AGI Omega runs the agent graph, supervises the CLI worker and persists checkpoints. OpenAI Codex (Astra) handled architecture, environment checks, operator launchers, independent review, transport and recovery tests, documentation and handover preparation. The timeout fixture uses deterministic TypeScript providers.
 
 License: MIT (see LICENSE).

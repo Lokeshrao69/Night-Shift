@@ -1,10 +1,81 @@
 # ProofShift progress
 
-**Updated 22 Dec 2026 · [Submission deadline](https://www.wemakedevs.org/hackathons/nightshift/rules) 23 Dec 2026, 11:59 PM IST**
+**Updated 23 Dec 2026 · [Submission deadline](https://www.wemakedevs.org/hackathons/nightshift/rules) 23 Dec 2026, 11:59 PM IST**
 
-**C1 — `local_pass_pending_sonar`.** The first ORD-001 candidate passed local verification after resuming from triage. The separate C1d automated regression now covers restart between repair and verification. Remote CI, the Cloud gate, a PR and the six-hour run remain unverified.
+**Both setup main gates passed. ORD-001 passed independent local verification.** The reviewed publisher and seven-hour scheduler are integrated locally. The setup gates cover the revisions in the table below. The new source and the repair each need their own CI results.
 
-## Night-Shift setup PR #1 · local gate repair, live scan pending
+## Current handoff · 23 Dec 2026
+
+**Read-only run completed** from 22 Dec 22:44:44 to 23 Dec 05:44:44 IST. [Morning report](runs/2026-12-23/morning.md) · [Log](runs/shift-99e920a1-98fc-4e40-9ce7-9b9ac29445e4.jsonl) · [Independent audit](test/verify-night.mjs)
+
+Run `node --test test/verify-night.mjs` on Node 24. The public log spans 25,200,007 ms across 6,215 events with no restarts or gaps exceeding 15 seconds. The private review matched 84 Omega checkpoints and 252 stage receipts. All seven discovery sources returned data in every cycle. Four open Sonar findings and four historical failed runs need review.
+
+**ORD-001 remains pending.** The draft was absent in all 84 cycles. Each candidate check failed three times, including two retries. No HTTP status was retained. This shift made zero model calls, generated no repairs and published no PRs. Keep any later repair verification separate. The operator must confirm there was no manual intervention before submission.
+
+| Work | Evidence | Remaining |
+| --- | --- | --- |
+| C3 · publication | [Publisher](src/c3.ts), [provider](src/c3-provider.ts) and [transport tests](test/c3-transport.test.ts). Tests killed subprocesses after simulated GitHub acceptance and confirmed one send per operation on resume. | Reconcile the pinned bot branch and draft in the operator account. A regular PR requires a different review. Never clear an intent after an uncertain write. |
+| D · scheduling | [Operator guide](docs/shift.md), [scheduler](src/shift.ts), [tests](test/shift.test.ts). 84 cycles completed on a five-minute cadence. | Inspect the eight items. Avoid retrying checks for an unpublished commit in future shifts. |
+| D · reporting | [Exporter](src/shift-report.ts) and [Windows CLI test](test/shift-cli.test.ts). The reviewed report and sanitized log are available locally. | Include the sanitized files in the platform PR. Keep the original private reports out of Git. |
+| E · submission | [Operator console](docs/console.md), architecture, instructions, AI disclosures and a separate [recovery capture](runs/recovery/timeout-79227b6d/observer.jsonl) are available locally. | Confirm proof access as the operator. Updated main gate, live repair PR evidence, recording, submission form and social links remain open. |
+
+Independent checks on Windows passed type checking, build, eight scheduler tests and one publisher transport test. A real one-minute test killed the scheduler after its first cycle, resumed the same ID and verified the saved receipt, unchanged read count and interruption flag. Providers were offline doubles. The earlier full coverage run passed 46 of 48 tests. Both C2b subprocess timeouts passed unchanged on a focused rerun.
+
+The isolated D suite passed 48 tests with zero failures and eight skips for unavailable private fixtures. Those eight passed in the operator checkout. The one-minute termination test was added separately and is included in the nine focused checks above.
+
+A separate six-minute offline provider test observed two cycles 300,004 ms apart, two distinct Omega checkpoints and two unique issues across repeated reads. The first timing assertion had treated manifest creation and the first journal entry as simultaneous. The corrected test compared the logged timestamps. Wall time was 360,004 ms, with the first event at +12 ms and a continuous span of 359,992 ms. This test provides no live run credit.
+
+## Process recovery · controlled timeout fixture
+
+On 22 Dec at 11:01:24 UTC an external observer killed the unmodified `src/main.ts` process after Omega saved triage and repair. A second Node process resumed run `79227b6d-ecaf-482f-8b02-e14e1b077eda` at verification. It preserved the original two events and the candidate's file identity, timestamp and SHA-256. The final journal had four unique operations and ended in `review_required` at 11:01:32 UTC.
+
+The fixture used deterministic providers. The test exercised a real process termination and native Omega resume. It made no model calls or GitHub writes. Keep this capture separate from ORD-001 and the uninterrupted qualification log. The operator's observer log has SHA-256 `663bb254f87e495b0e2410542ec05d0a85702415cc5c59317bcd73ccf2264f9a`.
+
+## ORD-001 · fresh local pass on 22 Dec 2026
+
+Omega supervised three successful Tirion sessions for the handshake, regression test and repair. The controlled incident came from the sample fixture. The investigator rejected ORD-003 for insufficient evidence. The live repair took 195,458 ms, used one repair attempt and had no restart. Billing data was unavailable.
+
+| Evidence | Result |
+| --- | --- |
+| Run | `952ae0cd-c0b9-4c89-bd30-40959edf31c3` |
+| Base → candidate | `07420875d21bcf72eaab41953fb907246fbfd55f` → `1d95889351ed9be59540b3945917c78c30ccd3be` |
+| Diff | Pagination arithmetic in `src/orders.ts` and a new `test/ord-001.test.ts`. Existing tests and CI unchanged. |
+| Frozen test SHA-256 | `e313d9b98d198683df3e19ebaee9f46adc66cb2e721738df239160e26aa1dc0b` |
+| Independent baseline | Regression exit 1 with `ERR_ASSERTION`. Existing suite, type check and build exited 0. |
+| Independent candidate | Identical regression, existing suite, type check and build all exited 0. |
+| Private evidence SHA-256 | `285571bfceed14500684b17bb9060da0acaa2ba3a967351102ddabecaa1aef42` |
+| Disposition | `local_pass_pending_sonar`. Planned branch `proofshift/ord-001-1d95889351ed`. |
+
+Preserve the operator's private run directory. Do not start another run for this evidence. Keep the older `29d32dc` pilot separate. The local C2 plan is draft-only with `authorized: false`. The initial preflight found neither a matching branch nor a PR. Recheck before any authorized write.
+
+## Main results on 22 Dec 2026
+
+| Repository | Main commit | Push run, attempt 1 | SonarQube check | Observed UTC |
+| --- | --- | --- | --- | --- |
+| [Night-Shift](https://sonarcloud.io/dashboard?branch=main&id=Lokeshrao69_Night-Shift) | `1f9bccd5ad86d1aace9c113289d0e77b43664dd0` | [51033866263](https://github.com/Lokeshrao69/Night-Shift/actions/runs/51033866263/attempts/1) | `157567383494` passed | 10:31:18 |
+| proofshift-orders (private) | `07420875d21bcf72eaab41953fb907246fbfd55f` | `51033908455` | `157565636469` passed | 10:28:44 |
+
+The operator ran the C2 main verifier against both merged revisions. The reviewed trees, repository tests, workflow jobs and Cloud checks matched. Saved diagnostic SHA-256 is `63cc9bb7d05e6988640de1293e77032b68bcffa6c8a1bf92b7ba86fee8750791`. These results apply only to the listed commits.
+
+After the merges, `node --test --test-concurrency=1 test/c2.test.ts test/c2b.test.ts` passed 19/19 locally with no skips. This included the private pilot, exact gate validation, rejection of tampered evidence and three process interruption points. The restart tests used synthetic workers and probes.
+
+1. **Operator** — The [C2b review](README.md#c2b--separate-ord-001-baseline-and-proof) and local plan passed. Require separate publication authority bound to this candidate and the intended PR type. The sample workflow blob is `b1257da6b48b60f2e2692c931135316817b46291`.
+2. **Verifier** — After authorized publication, check the exact latest repair PR head separately. Require tests and SonarQube to pass before marking it verified.
+3. **Workflow owner** — Keep recovery tests separate from the seven-hour shift. Preserve the journal if GitHub leaves a write unconfirmed.
+
+<details>
+<summary>Earlier work, setup PRs and historical test results</summary>
+
+## Setup results on 22 Dec 2026
+
+| Setup PR | Reviewed head | Actions | SonarQube check | Observed UTC |
+| --- | --- | --- | --- | --- |
+| [Night-Shift #1](https://github.com/Lokeshrao69/Night-Shift/pull/1) | `4cbcdccd961c7d8d2b5a4bf355fc27ef306f6d78` | [tests and verify passed](https://github.com/Lokeshrao69/Night-Shift/actions/runs/51031245577/attempts/1) | `157557903613` passed | 10:17:33 |
+| proofshift-orders #1 (private) | `a489fe39d28e0b41de8ce62fc316afb345ce202d` | tests and baseline passed in run `50985593373`, attempt 1 | `157404376473` passed | 06:04:54 |
+
+Both jobs confirmed checkout, repository tests and the Cloud gate. The [platform PR snapshot](https://sonarcloud.io/project/overview?id=Lokeshrao69_Night-Shift&pullRequest=1) changed from ERROR with five open issues to OK with zero. The commit-specific checks above identify the tested revisions. The repaired platform diagnostic has SHA-256 `318d72cb1cf63d625af8d8c5fae3925ac876331af20c7a173c21c39832651d6a`.
+
+## Night-Shift setup PR #1 · original failure and local repair
 
 Operator snapshot at `2026-12-22T06:04:51.3237069Z`, head `83202cd26c1f2d387398dfb79a159479b396d2ea`, Actions run `50985567588`, check `157405707707`, report SHA-256 `de68a3011b2c7c036b08763f79294e37d85140cf033f68a26b95d96cb69749f7`: exact checkout and repository tests passed; SonarCloud Code Analysis failed. `new_reliability_rating` was 4 and `new_security_rating` was 3 (maximum 1 each).
 
@@ -17,7 +88,7 @@ Offline checks in order:
 2. `node --test --test-name-pattern="approved provider|timeouts retry|explicit independent|draft and main|fresh plan|interrupted planning|discovery deduplicates|fresh run restarts|traversal and extra" test/c2.test.ts test/c2b.test.ts` — exit 0, 9 passed, 0 failed or skipped.
 3. `npm run typecheck && npm run build && npm test` — each exited 0. Full suite: 44 tests, 43 passed (including private immutable pilot), 0 failed, 1 skipped (host denied junction creation).
 
-This is platform setup work, not an ORD-001 repair on the orders target. The changes await human review. Only a new live SonarCloud scan of the repaired revision can establish a passing gate.
+The live rescan at `4cbcdcc` passed as recorded above. This repair covers platform setup only.
 
 ## Earlier GitHub Actions configuration on 22 Dec
 
@@ -28,7 +99,7 @@ The operator's GitHub CLI output confirmed the repository IDs, the presence of t
 | `Lokeshrao69/Night-Shift` | `1505533009` | Confirm it is off before running CI |
 | `Lokeshrao69/proofshift-orders` | `1505994421` | Off in the operator's screenshot |
 
-**Next** — Review the two setup branches and use draft PRs to trigger real CI. Record job IDs, head SHAs and the corresponding Sonar checks. These setup PRs do not repair ORD-001. After human review and merge, check both main revisions and establish a fresh sample baseline before running Tirion again.
+The platform setup PR opened as a draft and the private sample setup PR opened for review. The results above supersede this configuration snapshot.
 
 ## First Cloud analyses on 22 Dec
 
@@ -43,7 +114,7 @@ Inspect the six findings in Cloud and record rule IDs and affected files before 
 
 ## Local CI review on 22 Dec
 
-These local Git blob IDs identify the reviewed workflow files only. No GitHub Actions run or corresponding Cloud gate has been verified.
+These Git blob IDs identify the reviewed workflows for the live PR runs above.
 
 | Repository | Gate job | Local workflow blob |
 | --- | --- | --- |
@@ -52,7 +123,7 @@ These local Git blob IDs identify the reviewed workflow files only. No GitHub Ac
 
 Both files passed YAML parsing with duplicate-key rejection, Bash syntax checks, checks against C2's step names and 12 local shell cases each. Cases covered checkout mismatch, failed or skipped tests, stale test SHA, missing Cloud settings and repository scanner configuration. GitHub expression evaluation, artifact exchange and actual Cloud checks still require live runs.
 
-**After setup** — Review and publish the platform and sample changes through authorized branches. The sample change must contain only `.github/workflows/ci.yml`. Verify the main gate, then pin the updated sample base and generate a new repair. Preserve the original pilot. The live recovery demo and qualifying run remain outstanding.
+The sample diff from `c23a867` to `a489fe3` contains only `.github/workflows/ci.yml`.
 
 ## C2c independently checked on 22 Dec
 
@@ -136,6 +207,8 @@ The synthetic head case also exercises separate draft-operation grants, stable i
 - [Seven recovery tests](test/c1-recovery.test.ts) passed without skips. The restart test preserved the logical run, incident, test and candidate across a real subprocess kill. It observed one candidate and one publication, no repeated worker calls, and matching red/green results with the prepared compiler. Other cases covered changed state, missing test bytes, ref replacement, admission denial, failed compatibility, two failed attempts and partial report publication. Worker, probe and launcher doubles are test-only; this was not another live repair or Windows isolation test.
 - `npm run typecheck`, `npm run build`, `node --test test/c1-recovery.test.ts` (7/7) and `npm test` (25/25) passed locally. See [setup and recovery](README.md#c1d--local-pilot-and-recovery-windows-only). Cost stays unknown without authoritative usage data. The $0 policy relies on operator-verified subscription routing; provider-side billing is not independently enforced.
 
+</details>
+
 ## Controlled incidents
 
 | ID | Reproduced behavior or decision needed |
@@ -151,20 +224,24 @@ The sample is a separate checkout. Ask the maintainer for access. From its root,
 
 Claim a task by adding your handle beside its ID. Check it off with a commit or PR and reproducible evidence.
 
-Complete one end-to-end repair through C2, then prove D1 and start D2 before expanding the dashboard.
+Prioritize the pending repair publication and the platform PR. Preserve the completed shift, including its missing-draft outcome.
 
 - [x] **C1a · Investigator** — Deduplicate reports, enforce repository and risk policy, persist the brief and hand it off through Omega. Demonstrate ORD-003 rejection.
 - [x] **C1b · Repair** — Pin the sample SHA, isolate worktrees, delegate test and source edits separately to Tirion through Omega and freeze the failing test.
 - [x] **C1c · Verifier** — Run the same assertion on both commits, check suite, types, build and diff, and export local JSON and Markdown evidence.
 - [x] **C1d · Local recovery** — Automated recovery and rejection checks passed with two attempts maximum and portable worker discovery. Provider billing enforcement remains a limitation; no live recovery demonstration is claimed.
-- [ ] **C2 · GitHub and SonarQube** — Confirm public repo eligibility and sample access. Connect distinct Cloud projects, verify [CI](.github/workflows/ci.yml) and the unchanged main gate. Ingest issues, CI failures and real findings. Show one finding resolved. Require passing checks for the latest draft PR SHA. Reject stale or missing results.
+- [x] **C2 · Setup** — Distinct Cloud projects, both [CI](.github/workflows/ci.yml) main gates and five resolved platform PR findings are recorded above.
+- [x] **C3 · Local publisher** — Require reviewed grants, reconcile write intents, pin exact workflow and PR revisions. Automated tests cover interruptions with simulated providers.
+- [ ] **C3 · Live repair** — Confirm event eligibility and unchanged event gate. Publish the pinned sample candidate through the approved workflow. Require passing checks for the latest repair PR SHA. Reject stale or missing results.
+- [x] **D · Local supervisor** — Read both repositories, inspect public Sonar findings, retain proof, track gaps and export reports. Reproduce with the operator guide above.
 - [ ] **D1 · Recovery** — Kill and resume a live job separately. Prove no duplicate branch, commit, PR or notification.
-- [ ] **D2 · Qualification** — Run seven hours unattended, at least six consecutive hours. Persist sanitized timestamped activity, retries and idle periods under `runs/`. No manual intervention.
-- [ ] **E · Handover** — Build the live queue, timeline, repair detail, settings and shift overview. Export an evidence-linked morning report in HTML, JSON and Markdown.
-- [ ] **Submission** — Finish architecture diagram, setup, AI disclosures, submission copy, sponsor feedback, under-three-minute demo and tagged X and LinkedIn posts. Include both post links.
+- [x] **D2 · Recorded duration** — Seven hours of read-only monitoring with 84 cycles. Audited the sanitized log, retry counts, checkpoints and idle periods. Event acceptance remains with the organizers.
+- [x] **E · Local console** — Clean Windows install, typecheck, build and four tests passed. Chromium exercised six pages, filtering, both shift selections and three report downloads. Git ownership blocked independent candidate revalidation as the reviewer.
+- [ ] **E · Review** — Correct the extra five-minute chart cell on a 420-minute run with millisecond overrun. Distinguish repeated candidate failures from distinct sources, group repeated failures in the report and check proof availability from the operator account. Include the console in CI and analysis.
+- [ ] **Submission** — Review the drafts against actual results, record the demo under three minutes, submit sponsor feedback and add the public post links.
 
 ## Contribute
 
 Follow the [setup instructions](README.md#run-from-the-checkout-root). Run `npm test`, `npm run typecheck` and `npm run build`. Reproduce local recovery with `node --test test/durability.test.ts`.
 
-Use Tirion as primary implementer. Keep controlled incidents unfixed on the sample base. Current scope is local fixtures and zero additional spend. Obtain authorization before live access. Never commit secrets or raw private state, weaken verification, auto-merge or deploy.
+Use Tirion as primary implementer. Keep controlled incidents unfixed on the sample base. Contributors should use local fixtures with zero additional spend. Live access requires the operator's approved repository configuration. Never commit secrets or raw private state, weaken verification, auto-merge or deploy.
