@@ -8,6 +8,7 @@ import { once } from 'node:events';
 import { child, digest, hash, local, read, sealed } from './files.ts';
 import { dashboard, fresh, project } from './dashboard.ts';
 import { report, server } from './server.ts';
+import { reportFormats, reportPath, snapshotPath } from './routes.ts';
 import type { Round } from './receipts.ts';
 import { groupFailures, layout, overrunNote, utc } from './timeline.ts';
 
@@ -51,6 +52,26 @@ function fixture(t:TestContext,status='local_proof_blocked') {
   writeFileSync(log,lines.join(''));
   return {root,dir,folder,log,lines};
 }
+const routeKey = '0123456789abcdef01234567';
+test('snapshot and report paths match the server routes',()=>{
+  assert.equal(snapshotPath(),'/api/snapshot');
+  assert.equal(snapshotPath(routeKey),`/api/snapshot/${routeKey}`);
+  assert.deepEqual(reportFormats,['json','html','md']);
+  for (const format of reportFormats) {
+    assert.equal(reportPath(routeKey,format),`/api/snapshot/${routeKey}/report.${format}`);
+  }
+});
+test('snapshot and report paths reject invalid run keys',()=>{
+  const short = routeKey.slice(1);
+  for (const key of ['',routeKey.toUpperCase(),short,routeKey+'0','g'+short,'../x','%2e%2e','a/b','a?b','a#b',
+    ' '+routeKey,routeKey+' ',routeKey+'\n','\t'+short]) {
+    assert.throws(()=>snapshotPath(key));
+    assert.throws(()=>reportPath(key,'json'));
+  }
+});
+test('report paths reject formats outside the allowlist',()=>{
+  for (const format of ['','exe','JSON','html/../x','md ','%6dd']) assert.throws(()=>reportPath(routeKey,format));
+});
 test('seven hours retain 84 cells and the true next-day endpoint',()=>{
   const start='2026-12-22T17:14:44.521Z', end='2026-12-23T00:14:44.534Z';
   const window=layout(start,end,420);

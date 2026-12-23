@@ -48,14 +48,17 @@ export type Local = { attempts: number; reason: string; quarantine: boolean; pro
   history?: { attempt:number; regression:boolean; suite:boolean }[] };
 
 // Bound the platform validator's recursive inspection before invoking it.
-function audit(dir: string, budget = { entries: 30000 }, depth = 0) {
+function audit(dir: string) {
+  auditDirectory(dir, { entries: 30000 }, 0);
+}
+function auditDirectory(dir: string, budget: { entries: number }, depth: number) {
   ensure(depth < 48);
   for (const name of readdirSync(directory(dir))) {
     ensure(--budget.entries >= 0 && name !== '..');
     const path = resolve(dir, name);
     const st = lstatSync(path);
     ensure(!st.isSymbolicLink() && path.startsWith(dir + sep));
-    if (st.isDirectory()) audit(path, budget, depth + 1);
+    if (st.isDirectory()) auditDirectory(path, budget, depth + 1);
     else ensure(st.isFile() && st.nlink === 1 && st.size <= 32 << 20);
   }
 }
