@@ -1,0 +1,485 @@
+{
+  "shift": "99e920a1-98fc-4e40-9ce7-9b9ac29445e4",
+  "mode": "Read-only monitoring and review of an earlier controlled repair",
+  "startUTC": "2026-12-22T17:14:44.527Z",
+  "endUTC": "2026-12-23T00:14:44.534Z",
+  "continuousMs": 25200007,
+  "maximumGapMs": 10017,
+  "breaks": 0,
+  "restarts": 0,
+  "cycles": 84,
+  "cycleElapsedMs": 562105,
+  "events": 6215,
+  "heartbeats": 2517,
+  "modelCalls": 0,
+  "measuredCostUSD": null,
+  "discovery": {
+    "sourcesPerCycle": 7,
+    "observations": 588,
+    "itemObservations": 672,
+    "uniqueReviewItems": 8,
+    "openGitHubIssues": 0,
+    "failedPlatformRuns": [
+      "https://github.com/Lokeshrao69/Night-Shift/actions/runs/50985567588",
+      "https://github.com/Lokeshrao69/Night-Shift/actions/runs/50860788152",
+      "https://github.com/Lokeshrao69/Night-Shift/actions/runs/50805916631"
+    ],
+    "failedSampleRuns": 1,
+    "openPlatformSonarFindings": 4
+  },
+  "reads": {
+    "attempts": 2016,
+    "retries": 168,
+    "failed": 252,
+    "failureScope": "Candidate commit checks only",
+    "failureClass": "unavailable_or_timeout",
+    "httpStatus": null
+  },
+  "repair": {
+    "incident": "ORD-001",
+    "status": "missing_draft",
+    "cyclesWithMissingDraft": 84,
+    "historicalLocalChecks": "passed",
+    "prVerified": false,
+    "createdThisShift": false,
+    "repairsGenerated": 0,
+    "pullRequestsCreated": 0
+  },
+  "mainObservations": {
+    "platformRevision": "1f9bccd5ad86d1aace9c113289d0e77b43664dd0",
+    "platformRun": "https://github.com/Lokeshrao69/Night-Shift/actions/runs/51033866263/attempts/1",
+    "platformSonarCheck": 157567383494,
+    "platformAndSampleCiAndSonarSuccessCycles": 84,
+    "newAnalysesClaimed": false
+  },
+  "audit": {
+    "log": "../shift-99e920a1-98fc-4e40-9ce7-9b9ac29445e4.jsonl",
+    "sha256": "6e8e9716462efa04bdc40872815a1b49f82bcacc25420ae67587fc60d4e4766f",
+    "command": "node --test test/verify-night.mjs",
+    "privateOmegaCheckpointsReviewed": 84,
+    "privateReviewReceiptsChecked": 252,
+    "scope": "Public log verifies timing, event sequence, counts and checksum. Aggregate queue and main status come from private receipts. Event eligibility and human activity are not certified."
+  },
+  "cycleTiming": [
+    {
+      "cycle": 1,
+      "startUTC": "2026-12-22T17:14:44.535Z",
+      "elapsedMs": 6683
+    },
+    {
+      "cycle": 2,
+      "startUTC": "2026-12-22T17:19:44.551Z",
+      "elapsedMs": 6628
+    },
+    {
+      "cycle": 3,
+      "startUTC": "2026-12-22T17:24:44.558Z",
+      "elapsedMs": 6832
+    },
+    {
+      "cycle": 4,
+      "startUTC": "2026-12-22T17:29:44.559Z",
+      "elapsedMs": 6809
+    },
+    {
+      "cycle": 5,
+      "startUTC": "2026-12-22T17:34:44.577Z",
+      "elapsedMs": 6653
+    },
+    {
+      "cycle": 6,
+      "startUTC": "2026-12-22T17:39:44.659Z",
+      "elapsedMs": 6668
+    },
+    {
+      "cycle": 7,
+      "startUTC": "2026-12-22T17:44:44.606Z",
+      "elapsedMs": 6815
+    },
+    {
+      "cycle": 8,
+      "startUTC": "2026-12-22T17:49:44.620Z",
+      "elapsedMs": 7289
+    },
+    {
+      "cycle": 9,
+      "startUTC": "2026-12-22T17:54:44.631Z",
+      "elapsedMs": 6845
+    },
+    {
+      "cycle": 10,
+      "startUTC": "2026-12-22T17:59:44.644Z",
+      "elapsedMs": 6764
+    },
+    {
+      "cycle": 11,
+      "startUTC": "2026-12-22T18:04:44.726Z",
+      "elapsedMs": 6642
+    },
+    {
+      "cycle": 12,
+      "startUTC": "2026-12-22T18:09:44.665Z",
+      "elapsedMs": 7358
+    },
+    {
+      "cycle": 13,
+      "startUTC": "2026-12-22T18:14:44.679Z",
+      "elapsedMs": 7067
+    },
+    {
+      "cycle": 14,
+      "startUTC": "2026-12-22T18:19:44.690Z",
+      "elapsedMs": 6635
+    },
+    {
+      "cycle": 15,
+      "startUTC": "2026-12-22T18:24:44.698Z",
+      "elapsedMs": 6721
+    },
+    {
+      "cycle": 16,
+      "startUTC": "2026-12-22T18:29:44.715Z",
+      "elapsedMs": 6471
+    },
+    {
+      "cycle": 17,
+      "startUTC": "2026-12-22T18:34:44.723Z",
+      "elapsedMs": 6760
+    },
+    {
+      "cycle": 18,
+      "startUTC": "2026-12-22T18:39:44.734Z",
+      "elapsedMs": 6778
+    },
+    {
+      "cycle": 19,
+      "startUTC": "2026-12-22T18:44:44.739Z",
+      "elapsedMs": 7150
+    },
+    {
+      "cycle": 20,
+      "startUTC": "2026-12-22T18:49:44.746Z",
+      "elapsedMs": 6633
+    },
+    {
+      "cycle": 21,
+      "startUTC": "2026-12-22T18:54:44.764Z",
+      "elapsedMs": 6627
+    },
+    {
+      "cycle": 22,
+      "startUTC": "2026-12-22T18:59:44.778Z",
+      "elapsedMs": 6535
+    },
+    {
+      "cycle": 23,
+      "startUTC": "2026-12-22T19:04:44.810Z",
+      "elapsedMs": 6948
+    },
+    {
+      "cycle": 24,
+      "startUTC": "2026-12-22T19:09:44.799Z",
+      "elapsedMs": 6598
+    },
+    {
+      "cycle": 25,
+      "startUTC": "2026-12-22T19:14:44.814Z",
+      "elapsedMs": 6777
+    },
+    {
+      "cycle": 26,
+      "startUTC": "2026-12-22T19:19:44.823Z",
+      "elapsedMs": 7618
+    },
+    {
+      "cycle": 27,
+      "startUTC": "2026-12-22T19:24:44.833Z",
+      "elapsedMs": 6670
+    },
+    {
+      "cycle": 28,
+      "startUTC": "2026-12-22T19:29:44.840Z",
+      "elapsedMs": 6518
+    },
+    {
+      "cycle": 29,
+      "startUTC": "2026-12-22T19:34:44.850Z",
+      "elapsedMs": 6516
+    },
+    {
+      "cycle": 30,
+      "startUTC": "2026-12-22T19:39:44.863Z",
+      "elapsedMs": 6996
+    },
+    {
+      "cycle": 31,
+      "startUTC": "2026-12-22T19:44:44.872Z",
+      "elapsedMs": 6552
+    },
+    {
+      "cycle": 32,
+      "startUTC": "2026-12-22T19:49:44.875Z",
+      "elapsedMs": 6529
+    },
+    {
+      "cycle": 33,
+      "startUTC": "2026-12-22T19:54:44.886Z",
+      "elapsedMs": 7305
+    },
+    {
+      "cycle": 34,
+      "startUTC": "2026-12-22T19:59:44.904Z",
+      "elapsedMs": 6550
+    },
+    {
+      "cycle": 35,
+      "startUTC": "2026-12-22T20:04:44.914Z",
+      "elapsedMs": 6606
+    },
+    {
+      "cycle": 36,
+      "startUTC": "2026-12-22T20:09:44.933Z",
+      "elapsedMs": 6554
+    },
+    {
+      "cycle": 37,
+      "startUTC": "2026-12-22T20:14:44.942Z",
+      "elapsedMs": 6743
+    },
+    {
+      "cycle": 38,
+      "startUTC": "2026-12-22T20:19:44.952Z",
+      "elapsedMs": 7953
+    },
+    {
+      "cycle": 39,
+      "startUTC": "2026-12-22T20:24:44.972Z",
+      "elapsedMs": 6474
+    },
+    {
+      "cycle": 40,
+      "startUTC": "2026-12-22T20:29:44.992Z",
+      "elapsedMs": 6543
+    },
+    {
+      "cycle": 41,
+      "startUTC": "2026-12-22T20:34:45.008Z",
+      "elapsedMs": 6555
+    },
+    {
+      "cycle": 42,
+      "startUTC": "2026-12-22T20:39:45.025Z",
+      "elapsedMs": 6621
+    },
+    {
+      "cycle": 43,
+      "startUTC": "2026-12-22T20:44:45.033Z",
+      "elapsedMs": 6583
+    },
+    {
+      "cycle": 44,
+      "startUTC": "2026-12-22T20:49:45.045Z",
+      "elapsedMs": 6602
+    },
+    {
+      "cycle": 45,
+      "startUTC": "2026-12-22T20:54:45.059Z",
+      "elapsedMs": 6969
+    },
+    {
+      "cycle": 46,
+      "startUTC": "2026-12-22T20:59:45.140Z",
+      "elapsedMs": 6452
+    },
+    {
+      "cycle": 47,
+      "startUTC": "2026-12-22T21:04:45.083Z",
+      "elapsedMs": 6582
+    },
+    {
+      "cycle": 48,
+      "startUTC": "2026-12-22T21:09:45.090Z",
+      "elapsedMs": 6497
+    },
+    {
+      "cycle": 49,
+      "startUTC": "2026-12-22T21:14:45.106Z",
+      "elapsedMs": 6638
+    },
+    {
+      "cycle": 50,
+      "startUTC": "2026-12-22T21:19:45.111Z",
+      "elapsedMs": 6459
+    },
+    {
+      "cycle": 51,
+      "startUTC": "2026-12-22T21:24:45.119Z",
+      "elapsedMs": 6541
+    },
+    {
+      "cycle": 52,
+      "startUTC": "2026-12-22T21:29:45.136Z",
+      "elapsedMs": 6462
+    },
+    {
+      "cycle": 53,
+      "startUTC": "2026-12-22T21:34:45.148Z",
+      "elapsedMs": 6561
+    },
+    {
+      "cycle": 54,
+      "startUTC": "2026-12-22T21:39:45.158Z",
+      "elapsedMs": 6698
+    },
+    {
+      "cycle": 55,
+      "startUTC": "2026-12-22T21:44:45.167Z",
+      "elapsedMs": 6629
+    },
+    {
+      "cycle": 56,
+      "startUTC": "2026-12-22T21:49:45.175Z",
+      "elapsedMs": 6573
+    },
+    {
+      "cycle": 57,
+      "startUTC": "2026-12-22T21:54:45.186Z",
+      "elapsedMs": 6533
+    },
+    {
+      "cycle": 58,
+      "startUTC": "2026-12-22T21:59:45.201Z",
+      "elapsedMs": 6918
+    },
+    {
+      "cycle": 59,
+      "startUTC": "2026-12-22T22:04:45.217Z",
+      "elapsedMs": 6516
+    },
+    {
+      "cycle": 60,
+      "startUTC": "2026-12-22T22:09:45.225Z",
+      "elapsedMs": 6517
+    },
+    {
+      "cycle": 61,
+      "startUTC": "2026-12-22T22:14:45.233Z",
+      "elapsedMs": 7083
+    },
+    {
+      "cycle": 62,
+      "startUTC": "2026-12-22T22:19:45.254Z",
+      "elapsedMs": 6515
+    },
+    {
+      "cycle": 63,
+      "startUTC": "2026-12-22T22:24:45.268Z",
+      "elapsedMs": 6617
+    },
+    {
+      "cycle": 64,
+      "startUTC": "2026-12-22T22:29:45.283Z",
+      "elapsedMs": 6650
+    },
+    {
+      "cycle": 65,
+      "startUTC": "2026-12-22T22:34:45.294Z",
+      "elapsedMs": 6603
+    },
+    {
+      "cycle": 66,
+      "startUTC": "2026-12-22T22:39:45.310Z",
+      "elapsedMs": 6908
+    },
+    {
+      "cycle": 67,
+      "startUTC": "2026-12-22T22:44:45.321Z",
+      "elapsedMs": 6530
+    },
+    {
+      "cycle": 68,
+      "startUTC": "2026-12-22T22:49:45.405Z",
+      "elapsedMs": 6575
+    },
+    {
+      "cycle": 69,
+      "startUTC": "2026-12-22T22:54:45.343Z",
+      "elapsedMs": 7062
+    },
+    {
+      "cycle": 70,
+      "startUTC": "2026-12-22T22:59:45.353Z",
+      "elapsedMs": 6506
+    },
+    {
+      "cycle": 71,
+      "startUTC": "2026-12-22T23:04:45.364Z",
+      "elapsedMs": 6496
+    },
+    {
+      "cycle": 72,
+      "startUTC": "2026-12-22T23:09:45.366Z",
+      "elapsedMs": 6621
+    },
+    {
+      "cycle": 73,
+      "startUTC": "2026-12-22T23:14:45.377Z",
+      "elapsedMs": 6638
+    },
+    {
+      "cycle": 74,
+      "startUTC": "2026-12-22T23:19:45.391Z",
+      "elapsedMs": 6574
+    },
+    {
+      "cycle": 75,
+      "startUTC": "2026-12-22T23:24:45.411Z",
+      "elapsedMs": 6555
+    },
+    {
+      "cycle": 76,
+      "startUTC": "2026-12-22T23:29:45.420Z",
+      "elapsedMs": 6537
+    },
+    {
+      "cycle": 77,
+      "startUTC": "2026-12-22T23:34:45.438Z",
+      "elapsedMs": 6469
+    },
+    {
+      "cycle": 78,
+      "startUTC": "2026-12-22T23:39:45.446Z",
+      "elapsedMs": 6479
+    },
+    {
+      "cycle": 79,
+      "startUTC": "2026-12-22T23:44:45.458Z",
+      "elapsedMs": 6549
+    },
+    {
+      "cycle": 80,
+      "startUTC": "2026-12-22T23:49:45.471Z",
+      "elapsedMs": 6458
+    },
+    {
+      "cycle": 81,
+      "startUTC": "2026-12-22T23:54:45.481Z",
+      "elapsedMs": 6526
+    },
+    {
+      "cycle": 82,
+      "startUTC": "2026-12-22T23:59:45.491Z",
+      "elapsedMs": 6469
+    },
+    {
+      "cycle": 83,
+      "startUTC": "2026-12-23T00:04:45.505Z",
+      "elapsedMs": 6512
+    },
+    {
+      "cycle": 84,
+      "startUTC": "2026-12-23T00:09:45.519Z",
+      "elapsedMs": 6454
+    }
+  ]
+}
