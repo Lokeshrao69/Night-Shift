@@ -48,14 +48,17 @@ export type Local = { attempts: number; reason: string; quarantine: boolean; pro
   history?: { attempt:number; regression:boolean; suite:boolean }[] };
 
 // Bound the platform validator's recursive inspection before invoking it.
-function audit(dir: string, budget = { entries: 30000 }, depth = 0) {
+export function audit(dir: string) {
+  auditDirectory(dir, { entries: 30000 }, 0);
+}
+function auditDirectory(dir: string, budget: { entries: number }, depth: number) {
   ensure(depth < 48);
   for (const name of readdirSync(directory(dir))) {
     ensure(--budget.entries >= 0 && name !== '..');
     const path = resolve(dir, name);
     const st = lstatSync(path);
     ensure(!st.isSymbolicLink() && path.startsWith(dir + sep));
-    if (st.isDirectory()) audit(path, budget, depth + 1);
+    if (st.isDirectory()) auditDirectory(path, budget, depth + 1);
     else ensure(st.isFile() && st.nlink === 1 && st.size <= 32 << 20);
   }
 }
@@ -64,7 +67,7 @@ export async function local(git: string): Promise<Local | null> {
     const ord = child(git, 'proofshift-ord');
     const active = read(ord, 'active.json', 4096)!;
     const p = JSON.parse(active);
-    ensure(uuid(p.runId) && Object.keys(p).sort().join() === 'base,ciBlob,runId,trusted' &&
+    ensure(uuid(p.runId) && Object.keys(p).sort((a,b) => Number(a > b) - Number(a < b)).join() === 'base,ciBlob,runId,trusted' &&
       p.trusted === 'c23a8676590b9ffbfc8684ad3563ec82d514d0fd' && p.base !== p.trusted &&
       [p.base,p.ciBlob].every(s => typeof s === 'string' && /^[a-f\d]{40}$/.test(s)));
     const dir = child(ord, `run-${p.runId}`);

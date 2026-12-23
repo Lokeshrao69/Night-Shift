@@ -3,11 +3,11 @@ import { layout, overrunNote, utc } from './timeline.ts';
 import type { Shift, Dashboard } from './dashboard.ts';
 import type { Activity } from './receipts.ts';
 
-type Props = {s:Shift};
-function Approval({approval:a}:{approval:Dashboard['approval']}) {
+type Props = Readonly<{s:Shift}>;
+function Approval({approval:a}:Readonly<{approval:Dashboard['approval']}>) {
   return <section><h2>Current local decision · C1d</h2>{a?<p className={a.quarantine?'bad':''}>{a.quarantine?'Quarantined':'Not quarantined'} · {label(a.reason)} · {a.attempts}/2 attempts</p>:<p>Proof unavailable. Approval and quarantine status unknown.</p>}</section>;
 }
-export function Repair({s,approval}:Props & {approval:Dashboard['approval']}) {
+export function Repair({s,approval}:Readonly<Props & {approval:Dashboard['approval']}>) {
   const r=s.repair;
   return <><section><div className="row"><h2>ORD-001 / Pagination</h2><span className={s.passing?'ok':'warn'}>{s.status}</span></div>
     <p>Historical C1d repair · last recorded candidate. This shift only observes. No current remote state is asserted.</p>
@@ -24,7 +24,7 @@ export function Repair({s,approval}:Props & {approval:Dashboard['approval']}) {
         {c.failures.map(f=><p className="bad" key={f.source}>{f.source} · {label(f.reason)}</p>)}</article>)}
     </section></>;
 }
-export function Morning({s,download}:Props & {download:(format:string)=>Promise<void>}) {
+export function Morning({s,download}:Readonly<Props & {download:(format:string)=>Promise<void>}>) {
   const [failed,setFailed]=useState(false);
   return <><section><small>{s.done?'Completed':'Interim'} · {s.minutes===0?'Single check':s.minutes<420?'Short smoke':'Scheduled'}</small><h2><time>{utc(s.start,s.start,true)}</time> – <time>{utc(s.end,s.start,true)} UTC</time></h2><p>{s.summary}</p>
     {s.done?<div className="flex flex-wrap gap-2">{['json','html','md'].map(f=><button key={f} onClick={()=>{setFailed(false);download(f).catch(()=>setFailed(true));}}>Download {f==='md'?'Markdown':f.toUpperCase()}</button>)}</div>:<p>Downloads require the final end event and completed receipts.</p>}
@@ -37,7 +37,7 @@ export function Morning({s,download}:Props & {download:(format:string)=>Promise<
     {!!s.failures && <p className="warn">Review access, quotas and pagination. Repeat incomplete reads.</p>}
     </section><Timeline s={s}/></>;
 }
-export function Settings({data}:{data:Dashboard}) {
+export function Settings({data}:Readonly<{data:Dashboard}>) {
   return <><section><h2>Observation scope</h2><p>{data.shift?.rounds.some(c=>c.stage!=='input')?'Recorded aliases · platform / target':'No observed targets'}. Current discovery grant is not read.</p>
     <p>Issues, failed workflows and main checks on both aliases. Open Sonar findings on platform only. Unique matching draft required on target.</p>
     <h3>Omega schedule</h3><p>Immediate, then every 5 minutes from actual starts · 420 minutes maximum. Selected duration: {data.shift?data.shift.minutes+' min (0 = check)':'unavailable'}.</p>
@@ -50,7 +50,7 @@ export function duration(ms:number) {
 }
 const label = (s:string) => s.replaceAll('_',' ');
 const tone = (s:string) => /failure|failed|unsafe|timeout/.test(s)?'bad':/reuse|resume|recovery|Omega/.test(s)?'omega':/gap|stale|missing|pending|ambiguous|unknown|blocked/.test(s)?'warn':'';
-function Line({e,start}:{e:Activity;start:string}) {
+function Line({e,start}:Readonly<{e:Activity;start:string}>) {
   return <div className="event"><time>{utc(e.at,start)}</time><div><strong className={tone(e.event)}>{label(e.event)}</strong><small>{e.source ?? `Cycle ${e.cycle}`} {e.attempt && ` / attempt ${e.attempt}`}</small></div></div>;
 }
 function Timeline({s}:Props) {
@@ -82,14 +82,14 @@ function Timeline({s}:Props) {
       {s.gaps.map((g,i)=><p className="warn" key={i}>{g.reason} · <time>{utc(g.from,s.start,true)}</time> → <time>{utc(g.to,s.start,true)}</time></p>)}
     </details></section>;
 }
-export function Overview({s,go}:Props & {go:(i:number)=>void}) {
+export function Overview({s,go}:Readonly<Props & {go:(i:number)=>void}>) {
   const tool = s.events.findLast(e=>!!e.attempt);
   return <><div className="metrics">{[['Human review',s.incidents.length],['Failed observations',s.failures],['Read attempts',s.reads],['Measured cost',s.costUsd===null?'Unknown':`$${s.costUsd}`]].map(([k,v])=><section key={k}><small>{k}</small><strong>{v}</strong></section>)}</div>
     <Timeline s={s}/><div className="row"><span className={s.passing?'ok':'warn'}>ORD-001 · {s.status}</span><button onClick={()=>go(3)}>Inspect repair →</button></div>
     <div className="split"><Queue s={s} open={()=>go(1)}/><Stream s={s} open={()=>go(2)}/></div>
     <section><h2>Last tool activity</h2>{tool?<Line start={s.start} e={tool}/>:<p>No provider requests recorded.</p>}</section></>;
 }
-type Panel = Props & {open?:()=>void};
+type Panel = Readonly<Props & {open?:()=>void}>;
 export function Queue({s,open}:Panel) {
   const [query,search]=useState(''),[source,filter]=useState(''),[limit,more]=useState(50);
   const rows = s.incidents.filter(i=>(!source || source===i.source) && `${i.source} ${i.number??''} R${i.index} ${utc(i.last,s.start,true)}`.includes(query.toLowerCase().replace(/^r/,'R')));

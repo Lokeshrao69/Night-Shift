@@ -41,8 +41,19 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run coverage
+      - run: node --test test/verify-night.mjs
+      - run: npm --prefix console ci --ignore-scripts
+      - run: npm --prefix console run typecheck
+      - run: npm --prefix console run build
+      - run: node --test --experimental-test-coverage '--test-coverage-include=console/**' --test-coverage-exclude=console/test.ts --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=console.lcov.info console/test.ts
       - if: env.TRUSTED == 'true'
-        run: test -f lcov.info && test -s lcov.info && test ! -L lcov.info
+        run: |
+          [[ -f lcov.info && -s lcov.info && ! -L lcov.info ]]
+          [[ -f console.lcov.info && -s console.lcov.info && ! -L console.lcov.info ]]
+          grep -Eq '^SF:src/([[:alnum:]_-]+/)*[[:alnum:]_.-]+\.ts$' lcov.info
+          grep -Eq '^SF:console/(client|dashboard|files|receipts|server|timeline|views)\.tsx?$' console.lcov.info
+          printf '\n' >> lcov.info
+          cat console.lcov.info >> lcov.info
       - uses: actions/upload-artifact@v4
         if: env.TRUSTED == 'true'
         with:
@@ -102,8 +113,9 @@ jobs:
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.scm.revision=${{ env.REVISION }}
-            -Dsonar.sources=src
-            -Dsonar.tests=test
+            -Dsonar.sources=src,console
+            -Dsonar.tests=test,console/test.ts
+            -Dsonar.exclusions=console/test.ts
             -Dsonar.javascript.lcov.reportPaths=${{ runner.temp }}/coverage/lcov.info
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300

@@ -1,13 +1,14 @@
 import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync, linkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, linkSync, realpathSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { request } from 'node:http';
 import { once } from 'node:events';
-import { child, digest, hash, read, sealed } from './files.ts';
+import { audit, child, digest, hash, local, read, sealed } from './files.ts';
 import { dashboard, fresh, project } from './dashboard.ts';
 import { report, server } from './server.ts';
+import { reportFormats, reportPath, snapshotPath } from './routes.ts';
 import type { Round } from './receipts.ts';
 import { groupFailures, layout, overrunNote, utc } from './timeline.ts';
 
@@ -51,6 +52,26 @@ function fixture(t:TestContext,status='local_proof_blocked') {
   writeFileSync(log,lines.join(''));
   return {root,dir,folder,log,lines};
 }
+const routeKey = '0123456789abcdef01234567';
+test('snapshot and report paths match the server routes',()=>{
+  assert.equal(snapshotPath(),'/api/snapshot');
+  assert.equal(snapshotPath(routeKey),`/api/snapshot/${routeKey}`);
+  assert.deepEqual(reportFormats,['json','html','md']);
+  for (const format of reportFormats) {
+    assert.equal(reportPath(routeKey,format),`/api/snapshot/${routeKey}/report.${format}`);
+  }
+});
+test('snapshot and report paths reject invalid run keys',()=>{
+  const short = routeKey.slice(1);
+  for (const key of ['',routeKey.toUpperCase(),short,routeKey+'0','g'+short,'../x','%2e%2e','a/b','a?b','a#b',
+    ' '+routeKey,routeKey+' ',routeKey+'\n','\t'+short]) {
+    assert.throws(()=>snapshotPath(key));
+    assert.throws(()=>reportPath(key,'json'));
+  }
+});
+test('report paths reject formats outside the allowlist',()=>{
+  for (const format of ['','exe','JSON','html/../x','md ','%6dd']) assert.throws(()=>reportPath(routeKey,format));
+});
 test('seven hours retain 84 cells and the true next-day endpoint',()=>{
   const start='2026-12-22T17:14:44.521Z', end='2026-12-23T00:14:44.534Z';
   const window=layout(start,end,420);
@@ -124,6 +145,59 @@ test('stale, incomplete, interrupted and wrong-head snapshots never pass',()=>{
   assert.ok(!fresh({...r,checked:[now-86400001,now]},proof,now,now,[]));
   assert.ok(!fresh({...r,complete:false},proof,now,now,[]));
 });
+test('audit accepts nested regular files',t=>{
+  const root = realpathSync.native(temp(t)), folder = join(root,'a','b');
+  mkdirSync(folder,{recursive:true});
+  writeFileSync(join(root,'run.json'),'{}');
+  writeFileSync(join(folder,'result'),'ok');
+  assert.doesNotThrow(()=>audit(root));
+});
+test('audit accepts 47 nested directories and rejects 49',t=>{
+  const root = realpathSync.native(temp(t));
+  const deep = join(root,...Array<string>(47).fill('d'));
+  mkdirSync(deep,{recursive:true});
+  assert.doesNotThrow(()=>audit(root));
+  mkdirSync(join(deep,'d','d'),{recursive:true});
+  assert.throws(()=>audit(root),/Invalid evidence/);
+});
+test('audit rejects hard-linked regular files',t=>{
+  const root = realpathSync.native(temp(t)), file = join(root,'file');
+  writeFileSync(file,'ok');
+  linkSync(file,join(root,'alias'));
+  assert.throws(()=>audit(root),/Invalid evidence/);
+});
+test('audit rejects symbolic links',t=>{
+  const root = realpathSync.native(temp(t)), file = join(root,'file');
+  writeFileSync(file,'ok');
+  try {
+    symlinkSync(file,join(root,'alias'),'file');
+  } catch (error) {
+    if (process.platform==='win32' && error instanceof Error && 'code' in error && error.code==='EPERM') {
+      t.skip('Windows denied permission to create a symbolic link (EPERM)');
+      return;
+    }
+    throw error;
+  }
+  assert.throws(()=>audit(root),/Invalid evidence/);
+});
+test('ORD-001 accepts reordered exact keys but rejects extra or missing keys',async t=>{
+  const git = temp(t), ord = join(git,'proofshift-ord'), dir = join(ord,`run-${shift}`);
+  mkdirSync(dir,{recursive:true});
+  const required = {trusted:'c23a8676590b9ffbfc8684ad3563ec82d514d0fd',runId:shift,base};
+  const exact = {...required,ciBlob:head};
+  async function check(active:object) {
+    const raw = JSON.stringify(active), binding = digest(raw);
+    const run = {runId:shift,base,binding,incident:'ORD-001',attempts:2,
+      terminal:{disposition:'quarantined',reason:'two_attempts_exhausted'}};
+    writeFileSync(join(ord,'active.json'),raw);
+    writeFileSync(join(dir,'binding'),binding);
+    writeFileSync(join(dir,'run.json'),JSON.stringify({run,checksum:hash(run)}));
+    return local(git);
+  }
+  assert.deepEqual(await check(exact),{attempts:2,quarantine:true,reason:'two_attempts_exhausted'});
+  assert.equal(await check({extra:true,...exact}),null);
+  assert.equal(await check(required),null);
+});
 test('confined assets, exact authority, origin, method and bearer',async t=>{
   const root = temp(t), dist = join(root,'console','dist'), assets = join(dist,'assets');
   mkdirSync(assets,{recursive:true});
@@ -147,6 +221,13 @@ test('confined assets, exact authority, origin, method and bearer',async t=>{
   const path='/api/snapshot';
   assert.equal(await get(path),401);
   assert.equal(await get(path,{authorization:'Bearer key'}),200);
+  const origin = `http://127.0.0.1:${port}`;
+  assert.equal(await get('/',{origin}),200);
+  assert.equal(await get('/',{origin,host:`localhost:${port}`}),403);
+  for (const other of [`http://127.0.0.1:${port===65535?65534:port+1}`,`http://localhost:${port}`,
+    `https://127.0.0.1:${port}`,`http://127.0.0.2:${port}`]) {
+    assert.equal(await get('/',{origin:other}),403,other);
+  }
   assert.equal(await get(path,{origin:'null'}),403);
   assert.equal(await get('/',{host:'localhost'}),403);
   assert.equal(await get('/',{},'POST'),405);

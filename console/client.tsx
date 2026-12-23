@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { Dashboard, Shift } from './dashboard.ts';
 import { Overview, Queue, Stream, Repair, Morning, Settings, duration } from './views.tsx';
 import { utc } from './timeline.ts';
+import { reportPath, snapshotPath } from './routes.ts';
 import './style.css';
 
 const token = location.hash.slice(1);
@@ -18,23 +19,25 @@ const icons = [
   'M20 12a9 9 0 1 1-6-8.5 M8 11l4 4L22 4',
   'M5 10h14v11H5Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3'
 ];
-function Icon({n}:{n:number}) {
+function Icon({n}:Readonly<{n:number}>) {
   return <svg width={n===6?28:18} height={n===6?28:18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={n===6?2:1.45} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[n]}/></svg>;
 }
-async function request(path:string,signal?:AbortSignal) {
-  const res = await fetch('/api/snapshot'+path,{signal,cache:'no-store',redirect:'error',credentials:'omit',headers:{Authorization:'Bearer '+token}});
+async function fetchSnapshot(path:string,signal?:AbortSignal) {
+  const url = new URL(path,location.origin);
+  if (url.origin !== location.origin) throw Error('Invalid snapshot origin');
+  const res = await fetch(url,{signal,cache:'no-store',redirect:'error',credentials:'omit',headers:{Authorization:'Bearer '+token}});
   if (!res.ok) throw Error();
   return res;
 }
 async function download(key:string,format:string) {
-  const res = await request(`/${key}/report.${format}`);
+  const res = await fetchSnapshot(reportPath(key,format));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await res.blob());
   a.download = `morning.${format}`;
   a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-function Empty({blocked}:{blocked:boolean}) {
+function Empty({blocked}:Readonly<{blocked:boolean}>) {
   return <section><h2>{blocked?'Evidence unavailable':'Waiting for a shift'}</h2>
     <p>{blocked?'Preserve the receipts. A partial write may clear on the next poll. Do not edit evidence.':'Use a configured Windows operator checkout. Run from its root in another terminal.'}</p>
     <pre>node src/shift.ts check{'\n'}node src/shift.ts start --minutes 10{'\n'}node src/shift.ts start</pre>
@@ -51,7 +54,7 @@ function App() {
       if (document.hidden || !token) { set(undefined); return; }
       const controller = active = new AbortController();
       try {
-        const response = await request(selection?'/'+selection:'',AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]));
+        const response = await fetchSnapshot(snapshotPath(selection === '' ? undefined : selection),AbortSignal.any([controller.signal,AbortSignal.timeout(30000)]));
         const next:Dashboard = await response.json();
         if (!controller.signal.aborted) { set(next); fail(false); stamp(new Date().toISOString()); }
       } catch { if (!controller.signal.aborted) { fail(true); set(undefined); } }

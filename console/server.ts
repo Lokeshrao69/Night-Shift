@@ -31,9 +31,12 @@ export function report(shift:Shift,format:string) {
   if (format === 'md') return ['text/markdown',`# Morning Report\n\n${shift.summary}\n\n\x60\x60\x60json\n${json.replaceAll('`','\\u0060')}\n\x60\x60\x60\n`];
   return ['application/json',json];
 }
-function allowed(req:IncomingMessage,host:string) {
+function allowed(req:IncomingMessage) {
+  const port = req.socket.localPort;
+  const host = `${address}:${port}`;
+  const origin = `http://127.0.0.1:${port}`;
   const h = req.headersDistinct;
-  return h.host?.length === 1 && h.host[0] === host && (!h.origin || h.origin.length === 1 && h.origin[0] === 'http://'+host) &&
+  return h.host?.length === 1 && h.host[0] === host && (!h.origin || h.origin.length === 1 && h.origin[0] === origin) &&
     (!h['sec-fetch-site'] || ['same-origin','none'].includes(h['sec-fetch-site'][0])) && !h['transfer-encoding'] && !h['content-length'];
 }
 export function server(root:string,token:string) {
@@ -52,7 +55,7 @@ export function server(root:string,token:string) {
     }
     try {
       if (req.method !== 'GET') return send(405);
-      if (!allowed(req,`${address}:${req.socket.localPort}`)) return send(403);
+      if (!allowed(req)) return send(403);
       const path = req.url ?? '';
       const asset = files.get(path);
       if (asset) return send(200,...asset);
