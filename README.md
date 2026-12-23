@@ -18,7 +18,7 @@ ProofShift asks a coding worker to reproduce a bug before it can propose a repai
 | Six or more unattended hours | [Sanitized seven-hour log](runs/shift-99e920a1-98fc-4e40-9ce7-9b9ac29445e4.jsonl): 84 Omega cycles, no gaps or restarts. Check it with `node --test test/verify-night.mjs`. |
 | Pull-the-plug test | `node test/recovery-demo.mjs` kills the service after Omega checkpoints the repair. A new process resumes at verification without repeating the repair. See [Reproduce a process interruption](#reproduce-a-process-interruption). |
 | Morning report | [morning.md](runs/2026-12-23/morning.md), with the original automatic excerpt kept apart from later review in [agent-handover.html](runs/2026-12-23/agent-handover.html). |
-| Nothing merges on a local pass | A local pass stays `local_pass_pending_sonar` until GitHub Actions and SonarQube pass the exact draft revision. ORD-001 is still pending because its draft has not been published. |
+| Nothing merges on a local pass | A local pass stays `local_pass_pending_sonar` until GitHub Actions and SonarQube pass the exact draft revision. On 23 December, after the overnight run, the operator approved publication. Tirion's ORD-001 repair (`1d95889`) was opened as draft PR #2 in the private orders sample. The publisher marked it verified only after the baseline, tests and SonarCloud Code Analysis checks passed on that exact commit. It stays a draft; nothing was merged. |
 
 ## Overnight evidence · 23 December 2026
 
@@ -190,7 +190,9 @@ The portable tests kill a child after repair and after each independent `checks_
 
 C2's `draftStep` is a decision function, not a transport. C3 supplies its durable journal and separate operator command.
 
-### C3 — reviewed ORD-001 draft only (not live-verified)
+### C3 — reviewed ORD-001 draft only
+
+Published once on 23 December 2026 with the operator's explicit grant, after the overnight run. The draft at `1d95889` was verified by fresh passing GitHub Actions and SonarCloud checks on that exact revision and remains unmerged. Do not publish it again.
 
 For a later authorized operator only, use Node 24 from the trusted Windows checkout above. Require the exact reviewed C2b pins, private sample, approved.json and existing unauthorized `plan c1d` receipt. Protect all operator files with OS permissions; keep the checkout, PATH, executables and credential stores trusted and stable. Use the standard `C:\Program Files\Git\cmd\git.exe` with authenticated Git Credential Manager and `C:\Program Files\GitHub CLI\gh.exe` signed in to github.com. No token arguments. Even preview and watch make authenticated GETs.
 
